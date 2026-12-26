@@ -184,3 +184,7 @@ Built with React 19, Vite, Tailwind CSS, and FastAPI.
   classroom. Loud background noise can hide a very soft voice.
 - Quiz Zone and parts of the storybook and report are not yet translated.
 - It needs an internet connection.
+
+## License
+
+The code is under the [MIT License](LICENSE).
