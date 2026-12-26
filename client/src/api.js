@@ -1,0 +1,82 @@
+// Every request to our own server lives here. The server is the only one
+// that talks to Sarvam.
+
+async function postJson(url, body, signal) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!response.ok) throw new Error(`Server returned ${response.status}`);
+  return response.json();
+}
+
+// JSON can only hold text, so the recording is turned into base64 text.
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",").pop());
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function fetchSpeech(text, language, signal) {
+  const result = await postJson(
+    "/api/speak",
+    { text, language_code: language },
+    signal,
+  );
+  return result.audio_base64;
+}
+
+// Asks for a new story. Returns { opening, question, sticker, audio_base64 }.
+export function fetchStart({ language, grade, topic, firstName, signal }) {
+  return postJson(
+    "/api/start",
+    { language, grade, topic, first_name: firstName },
+    signal,
+  );
+}
+
+export async function sendTurn({
+  recording,
+  language,
+  opening,
+  stickers,
+  name,
+  grade,
+  history,
+  round,
+  nextTurn,
+  signal,
+}) {
+  const body = {
+    name,
+    grade,
+    opening: opening.sentence,
+    opening_question: opening.question,
+    stickers,
+    history,
+    round,
+    // nextTurn is null on the last turn: { name, round, isExtra }
+    is_last_turn: nextTurn === null,
+    next_name: nextTurn?.name,
+    next_round: nextTurn?.round,
+    next_is_extra: nextTurn?.isExtra,
+    audio_base64: await blobToBase64(recording.blob),
+    audio_type: recording.blob.type,
+    duration_ms: recording.durationMs,
+  };
+  return postJson(`/api/turn?language_code=${language}`, body, signal);
+}
+
+// Ends a story whose last turn was a Pass, so there is no recording to send.
+export function fetchEnding({ language, grade, opening, history, signal }) {
+  return postJson(
+    `/api/ending?language_code=${language}`,
+    { grade, opening: opening.sentence, history },
+    signal,
+  );
+}

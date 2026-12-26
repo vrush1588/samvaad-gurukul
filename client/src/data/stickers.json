@@ -1,0 +1,14 @@
+{
+  "key": {"emoji": "🔑", "meaning": "a key"},
+  "tree": {"emoji": "🌳", "meaning": "any tree"},
+  "house": {"emoji": "🏠", "meaning": "a house or home"},
+  "river": {"emoji": "🏞️", "meaning": "a river or stream"},
+  "rabbit": {"emoji": "🐇", "meaning": "a rabbit"},
+  "star": {"emoji": "⭐", "meaning": "a star in the sky"},
+  "kite": {"emoji": "🪁", "meaning": "a kite"},
+  "bus": {"emoji": "🚌", "meaning": "a bus"},
+  "flower": {"emoji": "🌼", "meaning": "any flower, such as a rose or lotus"},
+  "bird": {"emoji": "🐦", "meaning": "any bird, such as a sparrow, parrot, crow or owl"},
+  "ball": {"emoji": "⚽", "meaning": "a ball"},
+  "book": {"emoji": "📖", "meaning": "a book"}
+}

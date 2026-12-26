@@ -1,0 +1,4 @@
+Exception: if the current child says that they, or a real person they know, are
+hurt, scared or unsafe in real life, reply with only this one word:
+TEACHER_ALERT
+Sad or scary things that happen only inside the story are not an alert.

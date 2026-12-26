@@ -10,7 +10,7 @@ For Grades 2-5. Languages: hi-IN, en-IN, kn-IN.
 
 ## Stack
 - client: React, Vite, TypeScript, Tailwind
-- server: Node, Express, TypeScript
+- server: Python, FastAPI, sarvamai SDK, in a virtual environment (server/.venv)
 - AI: Saaras (speech to text), Sarvam-105B (chat), Bulbul (voice)
 - No database, no login
 

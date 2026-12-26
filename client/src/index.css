@@ -1,0 +1,274 @@
+@import "tailwindcss";
+
+/* Tokens copied from design/samvaad_gurukul_design_system.md */
+@theme {
+  --color-marigold: #e89b0d;
+  --color-marigold-soft: #ffeedc;
+  --color-on-marigold-soft: #452b00;
+  --color-primary: #4b2e83;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #efe6ff;
+  --color-on-primary-container: #25005a;
+  --color-secondary: #c93b29;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #ffdad4;
+  --color-on-secondary-container: #680100;
+  --color-mic-coral: #e85d4a;
+  --color-mic-coral-soft: #ffedea;
+  --color-success: #1f7a4c;
+  --color-success-container: #dcf5e7;
+  --color-on-success-container: #0b3b22;
+  --color-scene-jungle: #dcf0dc;
+  --color-scene-school: #dceafb;
+  --color-scene-space: #dcd8f5;
+  --color-scene-fair: #ffe6c7;
+  --color-scene-surprise: #fbdfee;
+  /* Winter Home, from the winter design */
+  --color-snow-line: #c7d8fa;
+  --color-snow-hill: #e3eeff;
+  --color-snow-crystal: #8fb4f0;
+  --color-snow-icon: #3f5fd8;
+  --color-winter-panel: #f4f5ff;
+  --color-winter-peach: #f8d3b0;
+  --color-light-gold: #fbbf24;
+  --color-light-pink: #f472b6;
+  --color-light-blue: #60a5fa;
+  --color-light-mint: #34d399;
+  --color-light-purple: #a78bfa;
+  --shadow-snow: 0 0 4px #8fb4f0;
+  --color-surface: #f5f7ff;
+  --color-surface-low: #eef2ff;
+  --color-surface-lowest: #ffffff;
+  --color-on-surface: #1c1c18;
+  --color-on-surface-variant: #494551;
+  --color-outline-variant: #c7d8fa;
+
+  --font-body: "Poppins", sans-serif;
+  --font-winter: "Nunito", "Poppins", sans-serif;
+  --font-display: "Playfair Display", "Poppins", serif;
+
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-body);
+}
+
+/* Sochne do: a slow bar instead of a ticking countdown */
+.quiet-bar {
+  animation: quiet-fill linear forwards;
+}
+
+@keyframes quiet-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+/* A new sticker on the story scene */
+.sticker-pop {
+  animation: sticker-pop 450ms ease-out;
+}
+
+@keyframes sticker-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker-pop,
+  .winter-card,
+  .winter-picture,
+  .chintu-float,
+  .fairy-light,
+  .snow-fall {
+    animation: none;
+  }
+}
+
+/* Winter Home */
+.winter-sky {
+  background: linear-gradient(160deg, #cfe3ff 0%, #ddd9ff 50%, #f8def3 100%);
+}
+
+.winter-ice {
+  background: linear-gradient(135deg, #eaf6ff 0%, #f2f0ff 50%, #e6ecff 100%);
+}
+
+.winter-glow {
+  background: linear-gradient(135deg, #fff1e6 0%, #fff9db 50%, #ffe8f0 100%);
+}
+
+.snow-fall {
+  animation: snow-fall linear infinite;
+}
+
+@keyframes snow-fall {
+  from {
+    transform: translate(0, -5vh) rotate(0deg);
+  }
+  50% {
+    transform: translate(var(--drift), 50vh) rotate(90deg);
+  }
+  to {
+    transform: translate(0, 105vh) rotate(180deg);
+  }
+}
+
+.chintu-float {
+  animation: chintu-float 4s ease-in-out infinite;
+}
+
+@keyframes chintu-float {
+  50% {
+    transform: translateY(-6px) rotate(1deg);
+  }
+}
+
+.fairy-light {
+  animation: fairy-light 3.6s ease-in-out infinite;
+}
+
+@keyframes fairy-light {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* The cards rise in one after the other, then their pictures drift slowly. */
+.winter-card {
+  animation: card-rise 600ms ease-out backwards;
+}
+
+.winter-card:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+@keyframes card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+
+.winter-picture {
+  animation: picture-drift 12s ease-in-out infinite alternate;
+}
+
+.winter-card:nth-child(2) .winter-picture {
+  animation-delay: -6s;
+}
+
+@keyframes picture-drift {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.1) translateX(1%);
+  }
+}
+
+/* The picture's sides melt into the blurred copy behind it. */
+.picture-fade {
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+
+.winter-arrow {
+  animation: arrow-nudge 2.4s ease-in-out infinite;
+}
+
+@keyframes arrow-nudge {
+  70%,
+  100% {
+    transform: translateX(0);
+  }
+  85% {
+    transform: translateX(6px);
+  }
+}
+
+.history-drawer {
+  animation: drawer-in 240ms ease-out;
+}
+
+.history-drawer::backdrop {
+  background: rgb(37 0 90 / 0.4);
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* Story Circle: the discussion circle */
+.story-rug {
+  background: radial-gradient(closest-side, #ffffff 0%, #f2f0ff 60%, #dfeaff 100%);
+  border: 2px dashed var(--color-snow-line);
+}
+
+.speech-bubble::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  rotate: 45deg;
+  background: white;
+  border: solid var(--color-snow-line);
+  border-width: 2px 0 0 2px;
+}
+
+/* Whoever is talking glows: marigold for Chintu, coral for a child. */
+.speaking-glow,
+.listening-glow {
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--glow) 45%, transparent);
+  animation: glow 1.6s ease-in-out infinite;
+}
+
+.speaking-glow {
+  --glow: var(--color-marigold);
+}
+
+.listening-glow {
+  --glow: var(--color-mic-coral);
+}
+
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 0 16px color-mix(in srgb, var(--glow) 20%, transparent);
+  }
+}
+
+/* Without motion the snow stays away, and everything else keeps still. */
+@media (prefers-reduced-motion: reduce) {
+  .snow-fall {
+    display: none;
+  }
+  .chintu-float,
+  .fairy-light,
+  .winter-card,
+  .winter-picture,
+  .winter-arrow,
+  .history-drawer,
+  .speaking-glow,
+  .listening-glow {
+    animation: none;
+  }
+}
