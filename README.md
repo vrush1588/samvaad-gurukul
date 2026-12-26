@@ -7,6 +7,9 @@ main activity, Story Circle, lets a small group build a story out loud with
 Chintu, a friendly bear who listens, asks each child what happens next, and
 connects their ideas. It works in seven Indian languages.
 
+It uses three Sarvam AI models: **Saaras** to understand children's speech,
+**Sarvam-105B** to create the story, and **Bulbul** to give Chintu his voice.
+
 Built for the Sarvam AI hackathon, track: *Learn a New Skill*.
 
 ![The home screen in Hindi, with Chintu the bear, a grade picker, and cards for Story Circle and Quiz Zone](docs/home.png)
@@ -54,10 +57,10 @@ There is no timer and no leaderboard. Stars are for trying, not for being right.
 
 | Step | Model |
 |---|---|
-| A child's speech to text | Saaras (`saaras:v4`) |
-| Story openings, questions, endings, and the safety check | `sarvam-105b-conversations` |
-| Chintu's voice in Hindi | Bulbul (`bulbul:v4-flash`, a children's voice) |
-| Chintu's voice in the other six languages | Bulbul (`bulbul:v3`) |
+| A child's speech to text | **Saaras** (`saaras:v4`) |
+| Story openings, questions, endings, picture stickers, and the safety check | **Sarvam-105B** (`sarvam-105b-conversations`) |
+| Chintu's voice in Hindi | **Bulbul** (`bulbul:v4-flash`, children's voice `ritu_hi_kids`) |
+| Chintu's voice in the other six languages | **Bulbul** (`bulbul:v3`, voice `ishita`) |
 
 ```text
 Child speaks → Saaras → safety check → Sarvam-105B → Bulbul → Chintu replies
