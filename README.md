@@ -1,38 +1,183 @@
 # Samvaad Gurukul
 
-## Structure
+**Bolo, suno, seekho. Speak, listen, learn.**
 
-- `client/src/screens`: Application screens
-- `client/src/components`: Reusable UI components
-- `client/src/hooks`: Recorder and audio hooks
-- `client/src/state`: Shared session state
-- `client/src/i18n`: Hindi, English, and Kannada text
-- `client/src/data`: Quiz question data
-- `server/main.py`: FastAPI application and health endpoint
-- `server/requirements.txt`: Python server dependencies
-- `server/chat_example.py`: Sarvam chat example
-- `server/routes` and `server/sarvam`: Existing JavaScript stubs, retained but unused by FastAPI
-- `server/prompts`: Chintu prompt templates
+Samvaad Gurukul is a voice-first learning app for children in Grades 2–5. Its
+main activity, Story Circle, lets a small group build a story out loud with
+Chintu, a friendly bear who listens, asks each child what happens next, and
+connects their ideas. It works in seven Indian languages.
 
-## Run locally
+Built for the Sarvam AI hackathon, track: *Learn a New Skill*.
 
-From the repository root, start the FastAPI server:
+![The home screen in Hindi, with Chintu the bear, a grade picker, and cards for Story Circle and Quiz Zone](docs/home.png)
 
-```powershell
-.\server\.venv\Scripts\python.exe -m uvicorn main:app --reload --app-dir server
+## Why
+
+Many children stay quiet in class, especially when they must answer alone or in
+a second language. Story Circle gives every child a named turn, in a language
+they choose, with no scores and no wrong answers.
+
+## What it does
+
+### Story Circle (2–6 children)
+
+![A Story Circle: Chintu in the middle, three children around him, and the last child's words in a speech bubble](docs/story-circle.png)
+
+*Screenshot made with sample names and sample words.*
+
+1. The teacher enters first names, picks a topic, and presses Start.
+2. Chintu opens a new story and asks the first child what happens next.
+3. The microphone opens by itself on each child's turn and closes when the child
+   stops talking. No one has to hold a button.
+4. After two rounds, Chintu gives the story a happy ending made from the
+   children's own ideas.
+5. The class sees a mini storybook, and the teacher gets a short report.
+
+Shy children are never pushed. A quiet child hears "no hurry", then the turn
+moves on, and they get one more chance at the end. Anyone can pass or ask for
+time to think.
+
+### Quiz Zone (one child, in English)
+
+- **Spell Bee:** hear a word and a sentence, then spell it.
+- **Olympiad Practice:** multiple-choice science and reasoning questions.
+
+There is no timer and no leaderboard. Stars are for trying, not for being right.
+
+### For the teacher
+
+- Pause, repeat, skip, or finish at any time.
+- A report that shows each child's turns in alphabetical order, never ranked.
+- A story history to read finished stories again.
+
+## How it uses Sarvam AI
+
+| Step | Model |
+|---|---|
+| A child's speech to text | Saaras (`saaras:v4`) |
+| Story openings, questions, endings, and the safety check | `sarvam-105b-conversations` |
+| Chintu's voice in Hindi | Bulbul (`bulbul:v4-flash`, a children's voice) |
+| Chintu's voice in the other six languages | Bulbul (`bulbul:v3`) |
+
+```text
+Child speaks → Saaras → safety check → Sarvam-105B → Bulbul → Chintu replies
 ```
 
-In another terminal, start the React app:
+**Languages:** Hindi, English, Gujarati, Kannada, Marathi, Punjabi, and Tamil.
+
+**The code stays in charge, not the AI.** Code decides whose turn it is, which
+round it is, and whether a quiz answer is right. Every AI reply is checked for
+its shape, and asked for again if it does not fit.
+
+## Children's safety and privacy
+
+- **Safety check first.** Each child's words are checked before the story goes
+  on. If a child seems hurt or unsafe, Chintu does not ask more questions. The
+  circle stops and asks the teacher to step in, and those words are left out of
+  the story.
+- **Audio is never saved.** It is sent to Sarvam to be turned into text, and the
+  app does not store it. If no one speaks, nothing is sent.
+- **No accounts and no database.** Names and turns are cleared when the page is
+  closed or refreshed.
+- **Story history stays in the browser.** The latest 20 finished stories are
+  saved on that device only, without showing which child said what. The teacher
+  can delete them.
+- **What Sarvam receives:** the recorded turns, the story text, and the
+  children's first names, so that Chintu can speak to each child by name.
+
+The safety check is an AI and can make mistakes. A teacher should always be
+present.
+
+## Run it on your computer
+
+You need Python 3.12, a recent version of Node.js, a microphone, and a
+[Sarvam AI](https://www.sarvam.ai) API key.
+
+### 1. Set up the server
+
+Windows PowerShell:
 
 ```powershell
-Set-Location client
+git clone https://github.com/vrush1588/samvaad-gurukul.git
+cd samvaad-gurukul
+python -m venv server\.venv
+.\server\.venv\Scripts\python.exe -m pip install -r server\requirements.txt
+Copy-Item server\.env.example server\.env
+```
+
+macOS or Linux:
+
+```bash
+git clone https://github.com/vrush1588/samvaad-gurukul.git
+cd samvaad-gurukul
+python3 -m venv server/.venv
+server/.venv/bin/python -m pip install -r server/requirements.txt
+cp server/.env.example server/.env
+```
+
+Open `server/.env` and add your key after `SARVAM_API_KEY=`.
+
+### 2. Start the server
+
+```powershell
+# Windows
+.\server\.venv\Scripts\python.exe -m uvicorn main:app --app-dir server
+```
+
+```bash
+# macOS or Linux
+server/.venv/bin/python -m uvicorn main:app --app-dir server
+```
+
+### 3. Start the app
+
+In a second terminal, from the project folder:
+
+```text
+cd client
 npm install
 npm run dev
 ```
 
-The React home page records a short voice turn and posts it to `/api/turn`. Audio
-and transcript data stay in memory and are not written to disk. Add your key to
-`server/.env` before using the voice loop.
+Open <http://localhost:5173> and allow the microphone when the browser asks.
 
-Hindi uses Bulbul v4 Flash's `ritu_hi_kids` persona. English, Kannada, and Marathi
-keep the Bulbul v3 `ishita` voice because the Kids persona is Hindi-specific.
+After changing server code, stop the server and start it again.
+
+## Tests
+
+From the project folder:
+
+```powershell
+# Windows
+cd server
+.\.venv\Scripts\python.exe -m unittest test_main
+```
+
+```bash
+# macOS or Linux
+cd server
+.venv/bin/python -m unittest test_main
+```
+
+The tests do not call Sarvam, so they need no key and cost nothing.
+
+## Project layout
+
+| Folder | What is inside |
+|---|---|
+| `client/src/screens` | One file for each screen |
+| `client/src/components` | Shared parts, such as the discussion circle |
+| `client/src/hooks` | Microphone, audio player, and quiz logic |
+| `client/src/state` | Plain rules: turns, seats, voice detection, and history |
+| `client/src/i18n` | Screen text in seven languages |
+| `server/main.py` | The API, and the only code that talks to Sarvam |
+| `server/prompts` | Chintu's instructions |
+
+Built with React 19, Vite, Tailwind CSS, and FastAPI.
+
+## Known limits
+
+- Tested with recorded computer voices, not yet with children in a real
+  classroom. Loud background noise can hide a very soft voice.
+- Quiz Zone and parts of the storybook and report are not yet translated.
+- It needs an internet connection.
