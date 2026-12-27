@@ -6,29 +6,33 @@ import { TOPICS } from "../data/topics.js";
 const SQUARES = [6, 9, 4, 3, 11, 1, 8, 5, 12, 2, 10, 7];
 
 export default function StoryScene({ topic, stickers, isSmall = false }) {
-  const { label, colour } = TOPICS.find(({ id }) => id === topic);
-  const names = stickers.length > 0 ? stickers.join(", ") : "no stickers yet";
+  const { label, colour, pictures } = TOPICS.find(({ id }) => id === topic);
+  // Older stories have stickers. The rest show their topic's own pictures.
+  const items =
+    stickers.length > 0
+      ? stickers.map((id) => ({ key: id, emoji: STICKERS[id].emoji }))
+      : pictures.map((emoji) => ({ key: emoji, emoji }));
 
   return (
     <div
       role="img"
-      aria-label={`${label} scene: ${names}`}
+      aria-label={`${label} scene`}
       className={`grid ${isSmall ? "h-40 lg:h-52" : "h-72"} grid-cols-4 grid-rows-3 rounded-xl p-3 transition-colors duration-500 ${colour}`}
     >
-      {stickers.map((id, index) => {
+      {items.map(({ key, emoji }, index) => {
         const square = SQUARES[index] - 1;
         return (
-          // The key is the sticker's id, so React keeps earlier ones as they
+          // The key never changes for a picture, so React keeps earlier ones as they
           // are and only the new one plays its pop-in.
           <span
-            key={id}
+            key={key}
             className={`sticker-pop flex items-center justify-center leading-none ${isSmall ? "text-4xl" : "text-5xl"}`}
             style={{
               gridColumn: (square % 4) + 1,
               gridRow: Math.floor(square / 4) + 1,
             }}
           >
-            {STICKERS[id].emoji}
+            {emoji}
           </span>
         );
       })}

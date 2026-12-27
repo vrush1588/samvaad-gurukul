@@ -3,7 +3,7 @@
 Sarvam AI hackathon. Track: Learn a New Skill. Deadline: 30 Dec 2026.
 
 ## Product
-For Grades 2-5. Languages: hi-IN, en-IN, kn-IN.
+For LKG through Grade 5. Languages: hi-IN, en-IN, kn-IN.
 1. Story Circle (build first): 4-6 children take turns speaking. Chintu asks
    follow-ups and connects their ideas. Ends with storybook and teacher report.
 2. Quiz Zone (later): Spell Bee (typed) and multiple choice.

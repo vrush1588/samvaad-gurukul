@@ -45,7 +45,13 @@ export default function App() {
   }
 
   if (screen === "quiz") {
-    return <Quiz grade={grade} onHome={() => setScreen("home")} />;
+    return (
+      <Quiz
+        grade={grade}
+        language={language}
+        onHome={() => setScreen("home")}
+      />
+    );
   }
 
   return (

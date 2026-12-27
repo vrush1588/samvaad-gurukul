@@ -1,4 +1,5 @@
 import ActionButton from "../components/ActionButton.jsx";
+import { formatGrade } from "../state/grade.js";
 
 function countLabel(count, one, many) {
   return `${count} ${count === 1 ? one : many}`;
@@ -60,7 +61,7 @@ export default function Report({
               Teacher Report{teamName && ` · ${teamName}`}
             </h1>
             <p className="text-xs font-semibold text-on-surface-variant">
-              Grade {grade} · Story Circle Summary (No ranking or labels)
+              {formatGrade(grade, "Grade")} · Story Circle Summary (No ranking or labels)
             </p>
           </div>
           <div className="flex flex-wrap gap-4">

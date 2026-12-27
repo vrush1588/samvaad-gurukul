@@ -1,6 +1,9 @@
 import { useState } from "react";
 import chintuThinking from "../assets/winter-thinking.webp";
-import QuizFeedback from "../components/QuizFeedback.jsx";
+import QuizFeedback, {
+  getFeedbackAudio,
+  getFeedbackSpeech,
+} from "../components/QuizFeedback.jsx";
 import QuizHeader from "../components/QuizHeader.jsx";
 import QuizResult from "../components/QuizResult.jsx";
 import SpeechProblem from "../components/SpeechProblem.jsx";
@@ -8,6 +11,7 @@ import SunoButton from "../components/SunoButton.jsx";
 import { useQuizRound } from "../hooks/useQuizRound.js";
 import { useSpeech } from "../hooks/useSpeech.js";
 import { makeOlympiadRound } from "../state/quiz.js";
+import { formatGrade } from "../state/grade.js";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -46,7 +50,13 @@ function OptionCard({ letter, option, isChosen, onChoose }) {
   );
 }
 
-export default function Olympiad({ grade, onBack, onPlayAgain, onHome }) {
+export default function Olympiad({
+  grade,
+  language,
+  onBack,
+  onPlayAgain,
+  onHome,
+}) {
   // The arrow function makes React mix the questions once, not on every draw.
   const [round] = useState(() => makeOlympiadRound(grade));
   const [chosen, setChosen] = useState("");
@@ -61,6 +71,10 @@ export default function Olympiad({ grade, onBack, onPlayAgain, onHome }) {
     if (!chosen) return;
     speech.stop();
     quiz.check(isCorrect);
+    void speech.playAudio(
+      getFeedbackAudio(isCorrect, language),
+      getFeedbackSpeech(isCorrect, language),
+    );
   }
 
   function tryAgain() {
@@ -103,7 +117,7 @@ export default function Olympiad({ grade, onBack, onPlayAgain, onHome }) {
     <div className="winter-sky flex min-h-screen flex-col font-winter">
       <QuizHeader
         title="Olympiad Practice"
-        subtitle={`Grade ${grade} · Science & Reasoning`}
+        subtitle={`${formatGrade(grade, "Grade")} · Science & Reasoning`}
         index={quiz.index}
         count={round.length}
         onBack={onBack}
@@ -160,6 +174,7 @@ export default function Olympiad({ grade, onBack, onPlayAgain, onHome }) {
             isCorrect={isCorrect}
             answer={current.answer}
             isLast={quiz.isLast}
+            language={language}
             sunoButton={
               <div className="flex flex-col items-end gap-1">
                 <SunoButton speech={speech} text={current.answer} />

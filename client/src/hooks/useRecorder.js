@@ -15,14 +15,12 @@ function turnMicOff(stream) {
 
 // Measures how loud the mic is, and says when the child has finished
 // ("silence") or never began ("no-voice"). Returns a function to stop it.
-function watchVoice(stream, onEnd) {
+function watchVoice(stream, detector, onEnd) {
   const context = new AudioContext();
   const analyser = context.createAnalyser();
   context.createMediaStreamSource(stream).connect(analyser);
   context.resume();
   const samples = new Float32Array(analyser.fftSize);
-  const detector = createVoiceDetector();
-
   const timer = setInterval(() => {
     if (context.state !== "running") return;
     analyser.getFloatTimeDomainData(samples);
@@ -77,6 +75,7 @@ export function useRecorder() {
     try {
       const recorder = new MediaRecorder(stream, { mimeType });
       const chunks = [];
+      const detector = createVoiceDetector();
       recorder.ondataavailable = (event) => chunks.push(event.data);
       recorder.start();
       const startedAt = Date.now();
@@ -91,6 +90,7 @@ export function useRecorder() {
             blob: new Blob(chunks, { type: recorder.mimeType || mimeType }),
             durationMs: Math.min(Date.now() - startedAt, MAX_RECORDING_MS),
             endedBy: endedByRef.current,
+            isBrief: detector.isBrief(),
           });
         };
         recorder.onerror = () => {
@@ -99,7 +99,7 @@ export function useRecorder() {
           reject(new Error("Recording failed."));
         };
       });
-      stopWatchingRef.current = watchVoice(stream, finish);
+      stopWatchingRef.current = watchVoice(stream, detector, finish);
     } catch (error) {
       cancel();
       turnMicOff(stream);
@@ -135,7 +135,8 @@ export function useRecorder() {
     }
   }
 
-  // Resolves with { blob, durationMs, endedBy } when the recording ends.
+  // Resolves with { blob, durationMs, endedBy, isBrief } when it ends.
+  // isBrief: so little sound that it may only have been a noise.
   // endedBy: "silence" | "no-voice" | "tap" | "limit".
   function waitForStop() {
     return finishedRef.current;

@@ -25,11 +25,14 @@ load_dotenv(Path(__file__).with_name(".env"))
 LANGUAGE_INSTRUCTIONS = {
     "hi-IN": "Hindi, written in Devanagari",
     "en-IN": "Indian English, written in Latin script",
+    "bn-IN": "Bengali, written in Bengali script",
     "gu-IN": "Gujarati, written in Gujarati script",
     "kn-IN": "Kannada, written in Kannada script",
+    "ml-IN": "Malayalam, written in Malayalam script",
     "mr-IN": "Marathi, written in Devanagari",
     "pa-IN": "Punjabi, written in Gurmukhi script",
     "ta-IN": "Tamil, written in Tamil script",
+    "te-IN": "Telugu, written in Telugu script",
 }
 TTS_VOICES = {
     "hi-IN": ("bulbul:v4-flash", "ritu_hi_kids"),
@@ -61,10 +64,29 @@ CHINTU_PROMPT = read_prompt("chintu.txt")
 STORY_PROMPT = read_prompt("story_circle.txt")
 ENDING_PROMPT = read_prompt("story_ending.txt")
 OPENING_PROMPT = read_prompt("story_opening.txt")
+IDEAS_PROMPT = read_prompt("story_ideas.txt")
 STICKER_PROMPT = read_prompt("sticker_rule.txt")
 # Only for prompts that include something a child has just said.
 ALERT_PROMPT = read_prompt("story_alert.txt")
 SAFETY_PROMPT = read_prompt("safety_check.txt")
+SMALL_CHILDREN_PROMPT = read_prompt("small_children.txt")
+# LKG and UKG: shorter lines, two ideas with every question, slower speech.
+SMALL_GRADES = ("LKG", "UKG")
+SMALL_MAX_WORDS = 9
+SMALL_PACE = 0.85
+NORMAL_PACE = 1.0
+OR_WORDS = {
+    "hi-IN": "या",
+    "en-IN": "or",
+    "bn-IN": "নাকি",
+    "gu-IN": "કે",
+    "kn-IN": "ಅಥವಾ",
+    "ml-IN": "അല്ലെങ്കിൽ",
+    "mr-IN": "किंवा",
+    "pa-IN": "ਜਾਂ",
+    "ta-IN": "அல்லது",
+    "te-IN": "లేదా",
+}
 TOTAL_ROUNDS = 2
 # 6 children with 2 turns each. An extra chance replaces a passed turn.
 MAX_STORY_TURNS = 12
@@ -76,6 +98,9 @@ STICKERS_FILE = (
 )
 STICKERS = json.loads(STICKERS_FILE.read_text(encoding="utf-8"))
 NO_STICKER = "none"
+# Off to save Sarvam quota: each sticker costs one more request per turn. The
+# scene then shows fixed pictures for the topic.
+USE_AI_STICKERS = False
 Topic = Literal["jungle", "school", "space", "fair", "surprise"]
 TOPIC_PLACES = {
     "jungle": "a green jungle",
@@ -112,19 +137,25 @@ CHARACTERS = [
 ]
 SCRIPTS = {
     "hi-IN": r"[\u0900-\u097f]",
+    "bn-IN": r"[\u0980-\u09ff]",
     "gu-IN": r"[\u0a80-\u0aff]",
     "mr-IN": r"[\u0900-\u097f]",
     "pa-IN": r"[\u0a00-\u0a7f]",
     "ta-IN": r"[\u0b80-\u0bff]",
     "kn-IN": r"[\u0c80-\u0cff]",
+    "te-IN": r"[\u0c00-\u0c7f]",
+    "ml-IN": r"[\u0d00-\u0d7f]",
     "en-IN": r"[a-z]",
 }
 # Fixed words, so an extra chance always sounds optional.
 EXTRA_CHANCE = {
     "hi-IN": "{name}, क्या तुम्हें कहानी में कुछ जोड़ना है? मन न हो तो भी ठीक है।",
     "en-IN": "{name}, would you like to add something to the story? It is fine if not.",
+    "bn-IN": "{name}, তুমি কি গল্পে কিছু যোগ করতে চাও? না চাইলেও ঠিক আছে।",
     "kn-IN": "{name}, ಕಥೆಗೆ ಏನಾದರೂ ಸೇರಿಸಲು ಇಷ್ಟವಿದೆಯೇ? ಇಲ್ಲದಿದ್ದರೂ ಪರವಾಗಿಲ್ಲ.",
+    "ml-IN": "{name}, കഥയിൽ എന്തെങ്കിലും ചേർക്കണോ? വേണ്ടെങ്കിലും കുഴപ്പമില്ല.",
     "mr-IN": "{name}, तुला गोष्टीत काही जोडायचं आहे का? नसेल तरी चालेल.",
+    "te-IN": "{name}, కథలో ఏదైనా చేర్చాలనుకుంటున్నావా? వద్దనుకున్నా పర్వాలేదు.",
 }
 for _language_code in LANGUAGE_INSTRUCTIONS:
     EXTRA_CHANCE.setdefault(
@@ -135,8 +166,11 @@ for _language_code in LANGUAGE_INSTRUCTIONS:
 TEACHER_WILL_HELP = {
     "hi-IN": "मुझे बताने के लिए शुक्रिया। टीचर तुम्हारी मदद करेंगे।",
     "en-IN": "Thank you for telling me. Your teacher will help you.",
+    "bn-IN": "আমাকে বলার জন্য ধন্যবাদ। তোমার শিক্ষক তোমাকে সাহায্য করবেন।",
     "kn-IN": "ನನಗೆ ಹೇಳಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದ. ಟೀಚರ್ ನಿನಗೆ ಸಹಾಯ ಮಾಡುತ್ತಾರೆ.",
+    "ml-IN": "എന്നോട് പറഞ്ഞതിന് നന്ദി. ടീച്ചർ നിന്നെ സഹായിക്കും.",
     "mr-IN": "मला सांगितल्याबद्दल धन्यवाद. टीचर तुला मदत करतील.",
+    "te-IN": "నాకు చెప్పినందుకు ధన్యవాదాలు. మీ టీచర్ మీకు సహాయం చేస్తారు.",
 }
 for _language_code in LANGUAGE_INSTRUCTIONS:
     TEACHER_WILL_HELP.setdefault(
@@ -145,6 +179,7 @@ for _language_code in LANGUAGE_INSTRUCTIONS:
     )
 MAX_RECORDING_MS = 25_000
 Result = TypeVar("Result")
+GradeLevel = Annotated[int, Field(ge=1, le=5)] | Literal["LKG", "UKG"]
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)
 ]
@@ -165,7 +200,7 @@ class StoryContext(BaseModel):
     opening_question: Opening
     # Stickers already on the scene, so a new one is chosen.
     stickers: list[str] = Field(default=[], max_length=20)
-    grade: int = Field(ge=2, le=5)
+    grade: GradeLevel
     history: list[StoryTurn] = Field(max_length=MAX_STORY_TURNS)
     round: int = Field(ge=1, le=TOTAL_ROUNDS)
     is_last_turn: bool
@@ -185,6 +220,19 @@ class StoryTurnRequest(StoryContext):
     audio_base64: str = Field(min_length=1, max_length=8_000_000)
     audio_type: str
     duration_ms: int = Field(gt=0, le=MAX_RECORDING_MS)
+
+
+def for_grade(grade: GradeLevel, *prompts: str) -> list[str]:
+    """Adds the rules for small children after the usual ones."""
+    if grade in SMALL_GRADES:
+        return [*prompts, SMALL_CHILDREN_PROMPT]
+    return list(prompts)
+
+
+def is_short_enough(grade: GradeLevel, *texts: str) -> bool:
+    return grade not in SMALL_GRADES or all(
+        len(text.split()) <= SMALL_MAX_WORDS for text in texts
+    )
 
 
 @lru_cache(maxsize=1)
@@ -222,7 +270,10 @@ def health() -> dict[str, str]:
 
 
 def synthesize_speech(
-    client: SarvamAI, text: str, language_code: str
+    client: SarvamAI,
+    text: str,
+    language_code: str,
+    grade: GradeLevel | None = None,
 ) -> tuple[str, float]:
     tts_model, tts_speaker = TTS_VOICES[language_code]
     speech, bulbul_ms = timed_call(
@@ -232,6 +283,7 @@ def synthesize_speech(
             language_code=language_code,
             model=tts_model,
             speaker=tts_speaker,
+            pace=SMALL_PACE if grade in SMALL_GRADES else NORMAL_PACE,
             output_audio_codec="wav",
         ),
     )
@@ -243,6 +295,7 @@ def synthesize_speech(
 class SpeakRequest(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     language_code: str
+    grade: GradeLevel | None = None
 
 
 # A plain "def" route: FastAPI runs it in a worker thread, so the slow
@@ -251,7 +304,9 @@ class SpeakRequest(BaseModel):
 def speak(body: SpeakRequest) -> dict[str, str]:
     if body.language_code not in TTS_VOICES:
         raise HTTPException(status_code=422, detail="Unsupported language.")
-    audio_base64, _ = synthesize_speech(get_client(), body.text, body.language_code)
+    audio_base64, _ = synthesize_speech(
+        get_client(), body.text, body.language_code, body.grade
+    )
     return {"audio_base64": audio_base64}
 
 
@@ -329,7 +384,7 @@ def pick_sticker(
     client: SarvamAI, line: str, choices: list[str], language_code: str
 ) -> str:
     """A question of its own. Mixed into a story prompt, the AI makes some up."""
-    if not choices:
+    if not USE_AI_STICKERS or not choices:
         return NO_STICKER
     pictures = "\n".join(f"- {id}: {STICKERS[id]['meaning']}" for id in choices)
     try:
@@ -376,17 +431,24 @@ def is_in_script(text: str, language_code: str) -> bool:
     )
 
 
-ENGLISH_QUESTION_WORDS = set(
-    "what who where when why how which do does did can could will would is are".split()
+# These lose their capital letter when a name goes in front of them.
+ENGLISH_FIRST_WORDS = set(
+    "what who where when why how which do does did can could will would is are "
+    "a an the that this so your he she it they we you there".split()
 )
 
 
-def ask_by_name(name: str, question: str) -> str:
-    """The code says who is asked, so the AI can never choose or misname them."""
-    question = question.strip()
-    if question.split(" ")[0].lower() in ENGLISH_QUESTION_WORDS:
-        question = question[0].lower() + question[1:]
-    return f"{name}, {question}"
+def after_name(text: str) -> str:
+    """The same words, ready to follow a name and a comma."""
+    text = text.strip()
+    if text.split(" ")[0].lower() in ENGLISH_FIRST_WORDS:
+        text = text[0].lower() + text[1:]
+    return text
+
+
+def say_to(name: str, text: str) -> str:
+    """The code adds every name, so the AI can never choose or misname a child."""
+    return f"{name}, {after_name(text)}"
 
 
 def needs_teacher(
@@ -408,7 +470,7 @@ def is_good_ending(text: str) -> bool:
 
 def write_ending(
     client: SarvamAI,
-    grade: int,
+    grade: GradeLevel,
     opening: str,
     turns: list[StoryTurn],
     language_code: str,
@@ -421,7 +483,7 @@ def write_ending(
         f"Grade: {grade}\n\nChintu's opening: {opening}\n\n"
         f"The children's ideas:\n{ideas}"
     )
-    prompts = [CHINTU_PROMPT, ENDING_PROMPT]
+    prompts = for_grade(grade, CHINTU_PROMPT, ENDING_PROMPT)
     if last_words:
         message += f"\n\nThe current child just added the last idea: {last_words}"
         prompts.append(ALERT_PROMPT)
@@ -439,11 +501,12 @@ def write_ending(
 
 def write_question(
     client: SarvamAI, story: StoryContext, transcript: str, language_code: str
-) -> tuple[str, float]:
-    """Returns Chintu's reply, or TEACHER_ALERT, and the time taken."""
+) -> tuple[str, str | None, float]:
+    """Returns Chintu's reply (or TEACHER_ALERT), its question without a name,
+    and the time taken."""
     answer, chat_ms = ask_chat_for_fields(
         client,
-        [CHINTU_PROMPT, STORY_PROMPT],
+        for_grade(story.grade, CHINTU_PROMPT, STORY_PROMPT),
         build_story_message(story, transcript),
         language_code,
         {
@@ -452,20 +515,27 @@ def write_question(
             "question": {"type": "string"},
         },
         lambda answer: answer["needs_teacher"] is True
-        or (is_sentence(answer["comment"]) and is_question(answer["question"])),
+        or (
+            is_sentence(answer["comment"])
+            and is_question(answer["question"])
+            and is_short_enough(story.grade, answer["comment"], answer["question"])
+        ),
     )
     if answer["needs_teacher"] is True:
-        return TEACHER_ALERT, chat_ms
+        return TEACHER_ALERT, None, chat_ms
+    ask = None
     if story.next_is_extra:
         question = EXTRA_CHANCE[language_code].format(name=story.next_name)
     else:
-        question = ask_by_name(story.next_name, answer["question"])
-    reply = f"{answer['comment'].strip()} {question}"
-    return reply, chat_ms
+        ask = after_name(answer["question"])
+        question = say_to(story.next_name, ask)
+    reply = f"{say_to(story.name, answer['comment'])} {question}"
+    return reply, ask, chat_ms
 
 
 def build_story_message(story: StoryContext, transcript: str) -> str:
-    earlier = "\n".join(f"{turn.name}: {turn.text}" for turn in story.history)
+    # Names are left out, so the AI cannot credit an idea to the wrong child.
+    earlier = "\n".join(f"- {turn.text}" for turn in story.history)
     return (
         f"Grade: {story.grade}\n"
         f"This turn is in round {story.round} of {TOTAL_ROUNDS}. "
@@ -473,7 +543,7 @@ def build_story_message(story: StoryContext, transcript: str) -> str:
         f"Your question is for: round {story.next_round} of {TOTAL_ROUNDS}.\n\n"
         f"Chintu's opening: {story.opening} {story.opening_question}\n\n"
         f"Story so far:\n{earlier or '(nothing yet, this is the first turn)'}\n\n"
-        f"{story.name} just said: {transcript}"
+        f"The current child just said: {transcript}"
     )
 
 
@@ -508,6 +578,8 @@ def process_turn(
             "reply": "",
             "audio_base64": None,
             "timings_ms": timings,
+            "ask": None,
+            "ideas": [],
             "sticker": NO_STICKER,
             "retake": True,
             "teacher_alert": False,
@@ -517,6 +589,9 @@ def process_turn(
         needs_teacher(client, transcript, language_code) if story else (False, 0.0)
     )
     sticker = NO_STICKER
+    # The question alone, so it can go to the next child if this one passes.
+    ask = None
+    ideas: dict[str, Any] = NO_IDEAS
     if alert:
         reply, timings["chat"] = TEACHER_ALERT, 0.0
     elif story and story.is_last_turn:
@@ -529,12 +604,20 @@ def process_turn(
             last_words=transcript,
         )
     elif story:
-        reply, timings["chat"] = write_question(
+        reply, ask, timings["chat"] = write_question(
             client, story, transcript, language_code
         )
         if reply != TEACHER_ALERT:
             choices = [id for id in STICKERS if id not in story.stickers]
             sticker = pick_sticker(client, transcript, choices, language_code)
+        if ask:
+            ideas = ideas_for_small_children(
+                story.grade,
+                story.opening,
+                ask,
+                [*story.history, StoryTurn(name=story.name, text=transcript[:2000])],
+                language_code,
+            )
     else:
         reply, timings["chat"] = ask_chat(
             client, [CHINTU_PROMPT], transcript, language_code, 120
@@ -546,13 +629,20 @@ def process_turn(
     if teacher_alert:
         reply = TEACHER_WILL_HELP[language_code]
 
-    audio_base64, timings["bulbul"] = synthesize_speech(client, reply, language_code)
+    audio_base64, timings["bulbul"] = synthesize_speech(
+        client,
+        f"{reply} {ideas['choice']}".strip(),
+        language_code,
+        story.grade if story else None,
+    )
 
     return {
         "transcript": transcript,
         "reply": reply,
         "audio_base64": audio_base64,
         "timings_ms": timings,
+        "ask": ask,
+        "ideas": ideas["ideas"],
         "sticker": sticker,
         "retake": False,
         "teacher_alert": teacher_alert,
@@ -561,13 +651,13 @@ def process_turn(
 
 class StartRequest(BaseModel):
     language: str
-    grade: int = Field(ge=2, le=5)
+    grade: GradeLevel
     topic: Topic
     first_name: Name
 
 
 def write_opening(
-    client: SarvamAI, grade: int, topic: str, language_code: str
+    client: SarvamAI, grade: GradeLevel, topic: str, language_code: str
 ) -> dict[str, Any]:
     place = TOPIC_PLACES.get(topic) or random.choice(SURPRISE_PLACES)
     # Picked at random, because the AI alone tends to repeat its favourites.
@@ -575,7 +665,7 @@ def write_opening(
     idea = random.choice(list(STICKERS))
     answer, _ = ask_chat_for_fields(
         client,
-        [CHINTU_PROMPT, OPENING_PROMPT],
+        for_grade(grade, CHINTU_PROMPT, OPENING_PROMPT),
         f"Grade: {grade}\nPlace: {place}\n"
         f"Character: {character}\nIdea: {idea}",
         language_code,
@@ -585,7 +675,8 @@ def write_opening(
         },
         lambda answer: is_sentence(answer["sentence"])
         and is_question(answer["question"])
-        and is_in_script(answer["sentence"] + answer["question"], language_code),
+        and is_in_script(answer["sentence"] + answer["question"], language_code)
+        and is_short_enough(grade, answer["sentence"], answer["question"]),
         temperature=1,
     )
     return answer
@@ -594,24 +685,33 @@ def write_opening(
 # There is no ready-made story to fall back on: if this fails, the screen
 # offers to try again.
 @app.post("/api/start")
-def start(body: StartRequest) -> dict[str, str]:
+def start(body: StartRequest) -> dict[str, Any]:
     if body.language not in LANGUAGE_INSTRUCTIONS:
         raise HTTPException(status_code=422, detail="Unsupported language.")
     client = get_client()
     answer = write_opening(client, body.grade, body.topic, body.language)
     sentence = answer["sentence"].strip()
-    question = ask_by_name(body.first_name, answer["question"])
-    audio_base64, _ = synthesize_speech(client, f"{sentence} {question}", body.language)
+    question = say_to(body.first_name, answer["question"])
+    ask = after_name(answer["question"])
+    ideas = ideas_for_small_children(body.grade, sentence, ask, [], body.language)
+    audio_base64, _ = synthesize_speech(
+        client,
+        f"{sentence} {question} {ideas['choice']}".strip(),
+        body.language,
+        body.grade,
+    )
     return {
         "opening": sentence,
         "question": question,
+        "ask": ask,
+        "ideas": ideas["ideas"],
         "sticker": pick_sticker(client, sentence, list(STICKERS), body.language),
         "audio_base64": audio_base64,
     }
 
 
 class EndingRequest(BaseModel):
-    grade: int = Field(ge=2, le=5)
+    grade: GradeLevel
     opening: Opening
     history: list[StoryTurn] = Field(min_length=1, max_length=MAX_STORY_TURNS)
 
@@ -634,8 +734,128 @@ def end_story(story: EndingRequest, language_code: str) -> dict[str, str]:
     text, _ = write_ending(
         client, story.grade, story.opening, story.history, language_code
     )
-    audio_base64, _ = synthesize_speech(client, text, language_code)
+    audio_base64, _ = synthesize_speech(client, text, language_code, story.grade)
     return {"ending": text, "audio_base64": audio_base64}
+
+
+NO_IDEAS: dict[str, Any] = {"ideas": [], "choice": ""}
+
+
+class IdeasRequest(BaseModel):
+    grade: GradeLevel
+    opening: Opening
+    question: Opening
+    history: list[StoryTurn] = Field(max_length=MAX_STORY_TURNS)
+
+
+# The AI is told to keep it gentle. These are refused whatever it says.
+UNKIND_EMOJI = set("🔫🔪🗡⚔💣🧨💀☠👻👹👺😈👿🩸⚰🪦🔥🚬🍺🍷")
+EMOJI_PART = "[\u2300-\u2bff\U0001f000-\U0001faff]\ufe0f?[\U0001f3fb-\U0001f3ff]?"
+# One picture. A few emoji are several parts joined by \u200d.
+EMOJI = rf"{EMOJI_PART}(?:\u200d{EMOJI_PART})*"
+
+
+def clean_ideas(answer: dict[str, Any]) -> list[dict[str, str]]:
+    """The AI may add extra emoji, or put them in the words. Each idea keeps
+    one, and not one that the other idea has too."""
+    found = []
+    for n in (1, 2):
+        text, emoji = str(answer[f"text_{n}"]), str(answer[f"emoji_{n}"])
+        pictures = [
+            picture
+            for picture in re.findall(EMOJI, f"{emoji} {text}")
+            if not UNKIND_EMOJI & set(picture)
+        ]
+        words = " ".join(re.sub(EMOJI, " ", text).split())
+        found.append((words, pictures))
+    ideas = []
+    for (words, pictures), (_, others) in zip(found, reversed(found)):
+        own = [picture for picture in pictures if picture not in others]
+        ideas.append({"text": words, "emoji": own[0] if own else ""})
+    return ideas
+
+
+def are_good_ideas(answer: dict[str, Any], language_code: str) -> bool:
+    first, second = clean_ideas(answer)
+    return (
+        all(
+            idea["emoji"] and is_idea(idea["text"], language_code)
+            for idea in (first, second)
+        )
+        and first["text"].lower() != second["text"].lower()
+    )
+
+
+def is_idea(text: object, language_code: str) -> bool:
+    return (
+        isinstance(text, str)
+        and len(text) <= 50
+        and len(text.split()) <= 6
+        and re.search(r"[.!?।\n\[]", text) is None
+        and is_in_script(text, language_code)
+    )
+
+
+def write_ideas(story: IdeasRequest, language_code: str) -> dict[str, Any]:
+    # Names are left out here too.
+    earlier = "\n".join(f"- {turn.text}" for turn in story.history)
+    answer, _ = ask_chat_for_fields(
+        get_client(),
+        [IDEAS_PROMPT],
+        f"Grade: {story.grade}\n\nChintu's opening: {story.opening}\n\n"
+        f"Story so far:\n{earlier or '(nothing yet)'}\n\n"
+        f"The question: {story.question}",
+        language_code,
+        {
+            field: {"type": "string"}
+            for field in ("text_1", "emoji_1", "text_2", "emoji_2")
+        },
+        lambda answer: are_good_ideas(answer, language_code),
+    )
+    ideas = clean_ideas(answer)
+    first, second = (idea["text"] for idea in ideas)
+    # Spoken right after the question: "Home, or to the park?"
+    choice = f"{first[0].upper()}{first[1:]}, {OR_WORDS[language_code]} {second}?"
+    return {"ideas": ideas, "choice": choice}
+
+
+def ideas_for_small_children(
+    grade: GradeLevel,
+    opening: str,
+    question: str,
+    history: list[StoryTurn],
+    language_code: str,
+) -> dict[str, Any]:
+    """LKG and UKG hear two ideas with every question. Others only if quiet."""
+    if grade not in SMALL_GRADES:
+        return NO_IDEAS
+    try:
+        return write_ideas(
+            IdeasRequest(
+                grade=grade,
+                opening=opening,
+                question=question,
+                history=history[-MAX_STORY_TURNS:],
+            ),
+            language_code,
+        )
+    except (HTTPException, ValidationError):
+        # Only a help, so a problem here must not stop the story.
+        return NO_IDEAS
+
+
+# Two ideas for a child who is quiet. If this fails, the screen simply says
+# "No hurry" instead.
+@app.post("/api/ideas")
+async def ideas(request: Request, language_code: str = Query(...)) -> dict[str, Any]:
+    if language_code not in LANGUAGE_INSTRUCTIONS:
+        raise HTTPException(status_code=422, detail="Unsupported language.")
+    # Read by hand, so an error never repeats the children's words.
+    try:
+        story = IdeasRequest.model_validate_json(await request.body())
+    except ValidationError as error:
+        raise HTTPException(status_code=422, detail="Invalid story.") from error
+    return await run_in_threadpool(write_ideas, story, language_code)
 
 
 async def story_turn(body: bytes, language_code: str) -> dict[str, object]:

@@ -22,6 +22,23 @@ export function useSpeech(language) {
     setStatus("idle");
   }
 
+  async function playAudio(src, text) {
+    actionRef.current?.abort();
+    player.stop();
+    const action = new AbortController();
+    actionRef.current = action;
+    setSpokenText(text);
+    setStatus("playing");
+    try {
+      await player.play(src);
+      if (!action.signal.aborted) setStatus("idle");
+    } catch (error) {
+      if (action.signal.aborted) return;
+      console.error("Reading aloud failed:", error);
+      setStatus("error");
+    }
+  }
+
   async function say(text) {
     actionRef.current?.abort();
     player.stop();
@@ -46,5 +63,5 @@ export function useSpeech(language) {
     }
   }
 
-  return { status, spokenText, say, stop };
+  return { status, spokenText, say, playAudio, stop };
 }

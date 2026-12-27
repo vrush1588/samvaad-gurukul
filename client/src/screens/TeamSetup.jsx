@@ -2,6 +2,7 @@ import { useState } from "react";
 import chintuWaving from "../assets/winter-chintu.webp";
 import ActionButton from "../components/ActionButton.jsx";
 import { LANGUAGES, getLine } from "../i18n/index.js";
+import { formatGrade } from "../state/grade.js";
 import {
   MAX_CHILDREN,
   MIN_CHILDREN,
@@ -82,7 +83,8 @@ export default function TeamSetup({
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <p className="rounded-full bg-primary-container px-4 py-1 text-sm font-semibold text-on-primary-container">
-              {getLine(language, "grade", {})} {grade} · <span lang={language}>{languageLabel}</span>
+              {formatGrade(grade, getLine(language, "grade", {}))} ·{" "}
+              <span lang={language}>{languageLabel}</span>
             </p>
             <ActionButton onClick={onBack}>
               {getLine(language, "backToHome", {})}

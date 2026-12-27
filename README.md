@@ -2,10 +2,10 @@
 
 **Bolo, suno, seekho. Speak, listen, learn.**
 
-Samvaad Gurukul is a voice-first learning app for children in Grades 2–5. Its
+Samvaad Gurukul is a voice-first learning app for children from LKG through Grade 5. Its
 main activity, Story Circle, lets a small group build a story out loud with
 Chintu, a friendly bear who listens, asks each child what happens next, and
-connects their ideas. It works in seven Indian languages.
+connects their ideas. It works in English and nine Indian languages.
 
 It uses three Sarvam AI models: **Saaras** to understand children's speech,
 **Sarvam-105B** to create the story, and **Bulbul** to give Chintu his voice.
@@ -53,20 +53,37 @@ There is no timer and no leaderboard. Stars are for trying, not for being right.
 - A report that shows each child's turns in alphabetical order, never ranked.
 - A story history to read finished stories again.
 
+## Parents: try it at home
+
+You can play Story Circle with your child too. All you need is two people: you
+and your child. Brothers, sisters, and grandparents can join, up to six players.
+
+1. Choose your child's grade and the language you speak at home.
+2. Open Story Circle and type everyone's first name, including yours.
+3. Pick a topic, press Start, and take turns. Chintu calls each person by name.
+4. Read the finished storybook together.
+
+Let your child lead, and enjoy the surprising ideas. There are no scores. For
+practice alone, your child can use Quiz Zone.
+
+There is no separate home version yet, so some buttons and messages say
+"Teacher". At home, the grown-up uses those.
+
 ## How it uses Sarvam AI
 
 | Step | Model |
 |---|---|
 | A child's speech to text | **Saaras** (`saaras:v4`) |
-| Story openings, questions, endings, picture stickers, and the safety check | **Sarvam-105B** (`sarvam-105b-conversations`) |
+| Story openings, questions, ideas for a quiet child, endings, and the safety check | **Sarvam-105B** (`sarvam-105b-conversations`) |
 | Chintu's voice in Hindi | **Bulbul** (`bulbul:v4-flash`, children's voice `ritu_hi_kids`) |
-| Chintu's voice in the other six languages | **Bulbul** (`bulbul:v3`, voice `ishita`) |
+| Chintu's voice in the other nine languages | **Bulbul** (`bulbul:v3`, voice `ishita`) |
 
 ```text
 Child speaks → Saaras → safety check → Sarvam-105B → Bulbul → Chintu replies
 ```
 
-**Languages:** Hindi, English, Gujarati, Kannada, Marathi, Punjabi, and Tamil.
+**Languages:** English, Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi,
+Punjabi, Tamil, and Telugu.
 
 **The code stays in charge, not the AI.** Code decides whose turn it is, which
 round it is, and whether a quiz answer is right. Every AI reply is checked for
@@ -78,8 +95,11 @@ its shape, and asked for again if it does not fit.
   on. If a child seems hurt or unsafe, Chintu does not ask more questions. The
   circle stops and asks the teacher to step in, and those words are left out of
   the story.
-- **Audio is never saved.** It is sent to Sarvam to be turned into text, and the
-  app does not store it. If no one speaks, nothing is sent.
+- **Child voice recordings are never saved.** They are sent to Sarvam for
+  transcription and not stored by the app. If no one speaks, nothing is sent.
+  The app includes generic synthesized quiz-feedback phrases in English, Hindi,
+  and Marathi as bundled audio assets; they contain no child voice or
+  child-specific information.
 - **No accounts and no database.** Names and turns are cleared when the page is
   closed or refreshed.
 - **Story history stays in the browser.** The latest 20 finished stories are

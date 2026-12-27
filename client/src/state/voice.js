@@ -1,8 +1,13 @@
 // Decides, from how loud the mic is, when a child starts and stops talking.
 // Only loudness numbers are used here, never the sound itself.
 
-// How long a child must be quiet before their turn ends.
-const SILENCE_MS = 2_000;
+// How long a child must be quiet before their turn ends. Children stop to
+// think, so this is long. Tapping the mic ends the turn at once.
+const SILENCE_MS = 5_000;
+// Less sound than this may only have been a noise.
+const SHORT_VOICE_MS = 600;
+// The mic may still catch the end of Chintu's own voice just after it opens.
+const SETTLE_MS = 400;
 // How long to wait for a child who has not said anything yet.
 const NO_VOICE_MS = 8_000;
 // A cough or a knock is shorter than this.
@@ -25,25 +30,29 @@ function getThreshold(moments, now) {
   return Math.min(Math.max(room * VOICE_TIMES_ROOM, MIN_THRESHOLD), MAX_THRESHOLD);
 }
 
-// The time of the latest talking, or null if there was none.
-function findLastVoice(moments, threshold) {
+// When the latest talking was (null if none), and how much there was in all.
+function findVoice(moments, threshold) {
   let voiceMs = 0;
+  let totalMs = 0;
   let lastVoiceAt = null;
   for (const { time, ms, level } of moments) {
+    if (time < SETTLE_MS) continue;
     if (level > threshold) {
+      totalMs += ms;
       voiceMs = Math.min(voiceMs + ms, MIN_VOICE_MS);
       if (voiceMs >= MIN_VOICE_MS) lastVoiceAt = time;
     } else {
       voiceMs = Math.max(0, voiceMs - ms);
     }
   }
-  return lastVoiceAt;
+  return { lastVoiceAt, totalMs };
 }
 
 export function createVoiceDetector() {
   const moments = [];
   let lastLevels = [];
   let lastTime = 0;
+  let heardMs = 0;
 
   // level: 0 (silent) to 1. time: milliseconds since the mic opened.
   // Returns "waiting" | "talking" | "done" | "no-voice".
@@ -54,12 +63,21 @@ export function createVoiceDetector() {
     moments.push({ time, ms: Math.min(time - lastTime, 200), level: middle });
     lastTime = time;
 
-    const lastVoiceAt = findLastVoice(moments, getThreshold(moments, time));
+    const { lastVoiceAt, totalMs } = findVoice(
+      moments,
+      getThreshold(moments, time),
+    );
+    heardMs = totalMs;
     if (lastVoiceAt !== null) {
       return time - lastVoiceAt >= SILENCE_MS ? "done" : "talking";
     }
     return time >= NO_VOICE_MS ? "no-voice" : "waiting";
   }
 
-  return { update };
+  // True if there was so little sound that it may only have been a noise.
+  function isBrief() {
+    return heardMs < SHORT_VOICE_MS;
+  }
+
+  return { update, isBrief };
 }

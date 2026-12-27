@@ -13,7 +13,7 @@ function shuffle(list) {
 
 // A new round: this grade's questions, with questions and options mixed up.
 export function makeOlympiadRound(grade) {
-  const gradeQuestions = questions.filter((item) => item.grade === grade);
+  const gradeQuestions = questions[String(grade)] ?? [];
   return shuffle(gradeQuestions).map(({ question, answer, others }) => ({
     question,
     answer,
@@ -23,5 +23,5 @@ export function makeOlympiadRound(grade) {
 
 // A new Spell Bee round: this grade's words, mixed up.
 export function makeSpellingRound(grade) {
-  return shuffle(words.filter((item) => item.grade === grade));
+  return shuffle(words[String(grade)] ?? []);
 }

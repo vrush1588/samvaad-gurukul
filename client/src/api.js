@@ -22,10 +22,11 @@ function blobToBase64(blob) {
   });
 }
 
-export async function fetchSpeech(text, language, signal) {
+// grade is optional: Chintu speaks slower for LKG and UKG.
+export async function fetchSpeech(text, language, signal, grade) {
   const result = await postJson(
     "/api/speak",
-    { text, language_code: language },
+    { text, language_code: language, grade },
     signal,
   );
   return result.audio_base64;
@@ -70,6 +71,16 @@ export async function sendTurn({
     duration_ms: recording.durationMs,
   };
   return postJson(`/api/turn?language_code=${language}`, body, signal);
+}
+
+// Two ideas for a child. Returns { ideas: [{ text, emoji }, ...], choice },
+// where choice is both ideas as one line to speak.
+export function fetchIdeas({ language, grade, opening, question, history, signal }) {
+  return postJson(
+    `/api/ideas?language_code=${language}`,
+    { grade, opening: opening.sentence, question, history },
+    signal,
+  );
 }
 
 // Ends a story whose last turn was a Pass, so there is no recording to send.

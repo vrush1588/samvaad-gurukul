@@ -19,17 +19,22 @@ export default function TeacherControls({
   language,
   isPaused,
   canPause,
+  canHelp,
   canRepeat,
   canGoNext,
   canFinish,
   onPause,
   onContinue,
+  onHelp,
   onRepeat,
   onNext,
   onFinish,
 }) {
   return (
     <nav aria-label="Teacher controls" className="flex flex-wrap gap-2">
+      <ControlButton disabled={!canHelp} onClick={onHelp}>
+        {getLine(language, "teacherHelp", {})}
+      </ControlButton>
       <ControlButton
         disabled={!isPaused && !canPause}
         onClick={isPaused ? onContinue : onPause}

@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchEnding, fetchSpeech, fetchStart, sendTurn } from "../api.js";
+import {
+  fetchEnding,
+  fetchIdeas,
+  fetchSpeech,
+  fetchStart,
+  sendTurn,
+} from "../api.js";
 import ActionButton from "../components/ActionButton.jsx";
 import DiscussionCircle from "../components/DiscussionCircle.jsx";
+import IdeaCards from "../components/IdeaCards.jsx";
 import MicButton from "../components/MicButton.jsx";
 import StatusPill from "../components/StatusPill.jsx";
 import StoryScene from "../components/StoryScene.jsx";
@@ -11,6 +18,7 @@ import { TOPICS } from "../data/topics.js";
 import { useAudioPlayer } from "../hooks/useAudioPlayer.js";
 import { useRecorder } from "../hooks/useRecorder.js";
 import { getLine } from "../i18n/index.js";
+import { isSmallGrade } from "../state/grade.js";
 import { saveStory } from "../state/history.js";
 import { ROUNDS, addPassed, getTurn, removePassed } from "../state/circle.js";
 import Celebration from "./Celebration.jsx";
@@ -20,6 +28,10 @@ const HISTORY_LENGTH = 6;
 // Shorter than this is an accidental tap, not a turn.
 const MIN_RECORDING_MS = 500;
 const QUIET_TIME_MS = 10_000;
+// How often Chintu quietly listens again when he only heard a noise.
+const MAX_NOISES = 2;
+// If the ideas take longer than this, Chintu says "No hurry" instead.
+const IDEAS_WAIT_MS = 5_000;
 // Phases where nothing is in progress, so the mic and Next may be used.
 const WAITING_PHASES = [
   "ready",
@@ -67,6 +79,8 @@ function getStatusText(phase, name, isExtra, language) {
       return getLine(language, "statusQuiet", { name });
     case "paused":
       return getLine(language, "statusPaused", {});
+    case "explaining":
+      return getLine(language, "statusExplaining", {});
     case "ready":
     case "requesting":
       return getLine(language, "statusMicReady", {});
@@ -121,7 +135,7 @@ export default function StoryCircle({
   // "idle" | "starting" | "start-error" | "loading" | "speaking" | "ready" | "error"
   // | "requesting" | "recording" | "thinking" | "retake" | "mic-error"
   // | "turn-error" | "teacher-alert" | "quiet" | "teacher-quiet"
-  // | "paused" | "ending" | "ending-waiting" | "finished" | "report"
+  // | "explaining" | "paused" | "ending" | "ending-waiting" | "finished" | "report"
   const [phase, setPhase] = useState("idle");
   const [topic, setTopic] = useState(TOPICS[0].id);
   // How this story began: { sentence, question, topic }. null before that.
@@ -133,6 +147,8 @@ export default function StoryCircle({
   // finished story are saved, in the history on Home.
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState([]);
+  // Two ideas for a quiet child, and the question they belong to.
+  const [ideas, setIdeas] = useState({ question: "", items: [] });
   // Chintu's happy ending. Empty if the teacher finished early.
   const [ending, setEnding] = useState("");
   // False if the browser would not save the story.
@@ -151,6 +167,11 @@ export default function StoryCircle({
   const storyIdRef = useRef(null);
   // Chintu gently asks again only once per turn, for silence or unclear words.
   const askedAgainRef = useRef(false);
+  // How many times in a row the mic only caught a noise.
+  const noisesRef = useRef(0);
+  // The question nobody has answered yet, without a name: { text, round }.
+  // If a child passes, the next child gets this same question.
+  const openQuestionRef = useRef(null);
 
   // Both are null once there is nobody left to speak.
   const currentTurn = getTurn(step, names.length, passed);
@@ -163,6 +184,9 @@ export default function StoryCircle({
   const lastTurn = turns.at(-1);
   const isPaused = phase === "paused";
   const isFinished = phase === "finished";
+  const isExplaining = phase === "explaining";
+  // Worked out, not stored: a new question hides the old ideas by itself.
+  const hasIdeas = ideas.items.length > 0 && ideas.question === question;
   // No story yet: choose a topic and press Start (or try again).
   const isSetup = phase === "idle" || phase === "start-error";
   const isRunning = !isSetup && !isFinished;
@@ -170,6 +194,15 @@ export default function StoryCircle({
   // A new story is only possible until the first child has had a turn.
   const isBeforeFirstTurn = step === 0 && phase !== "teacher-alert";
   const isListening = phase === "recording";
+  // Teacher help: only while a child is being asked or is answering.
+  const canHelp =
+    currentTurn !== null &&
+    !isTeacherTurn &&
+    phase !== "teacher-alert" &&
+    (isWaiting ||
+      isListening ||
+      (phase === "speaking" &&
+        lastSpokenRef.current?.phaseAfter !== "teacher-alert"));
   const canChangeStory =
     isSetup || isWaiting || isListening || phase === "speaking";
 
@@ -241,14 +274,40 @@ export default function StoryCircle({
     }
   }
 
-  async function ask(text) {
+  // Two ideas from the AI for the child whose turn it is.
+  function getIdeas(turn, signal) {
+    return fetchIdeas({
+      language,
+      grade,
+      opening,
+      question: getAsk(turn),
+      history: turns.slice(-HISTORY_LENGTH),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(IDEAS_WAIT_MS)]),
+    });
+  }
+
+  // turn: whose question this is, so LKG and UKG also get two ideas with it.
+  async function ask(text, turn) {
     const signal = startAction();
     lastSpokenRef.current = null;
     askedAgainRef.current = false;
     setQuestion(text);
     setPhase("loading");
     try {
-      const audioBase64 = await fetchSpeech(text, language, signal);
+      let choice = "";
+      if (turn && !turn.isExtra && isSmallGrade(grade)) {
+        try {
+          const result = await getIdeas(turn, signal);
+          if (signal.aborted) return;
+          setIdeas({ question: text, items: result.ideas });
+          choice = ` ${result.choice}`;
+        } catch (error) {
+          // Only a help. The question is still asked without it.
+          if (signal.aborted) return;
+          console.error("Getting ideas failed:", error);
+        }
+      }
+      const audioBase64 = await fetchSpeech(text + choice, language, signal, grade);
       if (signal.aborted) return;
       await speak(audioBase64, "ready", signal);
     } catch (error) {
@@ -260,12 +319,11 @@ export default function StoryCircle({
 
   // One kind line that is not a new question. Then Chintu listens again,
   // even if his voice fails, so the child never loses the turn.
-  async function sayAside(key, signal) {
+  async function sayAside(text, signal) {
     askedAgainRef.current = true;
     setPhase("loading");
     try {
-      const text = getLine(language, key, { name: currentName });
-      const audioBase64 = await fetchSpeech(text, language, signal);
+      const audioBase64 = await fetchSpeech(text, language, signal, grade);
       if (signal.aborted) return;
       setPhase("speaking");
       await player.play(`data:audio/wav;base64,${audioBase64}`);
@@ -275,11 +333,20 @@ export default function StoryCircle({
     if (!signal.aborted) setPhase("ready");
   }
 
-  // Chintu's fixed question for a turn. The AI asks after a spoken turn.
+  // The question for a turn, without a name. In a new round nobody has asked
+  // yet, so it is one of our fixed questions.
+  function getAsk(turn) {
+    const open = openQuestionRef.current;
+    if (open?.round === turn.round) return open.text;
+    const kind = turn.round === 1 ? "develop" : "solve";
+    return getLine(language, kind, { name: "" }).replace(/^,\s*/, "");
+  }
+
+  // What Chintu asks after a Pass. The AI asks after a spoken turn.
   function getQuestion(turn) {
-    let kind = turn.round === 1 ? "develop" : "solve";
-    if (turn.isExtra) kind = "extra";
-    return getLine(language, kind, { name: names[turn.childIndex] });
+    const name = names[turn.childIndex];
+    if (turn.isExtra) return getLine(language, "extra", { name });
+    return `${name}, ${getAsk(turn)}`;
   }
 
   // The AI writes every opening. If that fails there is no ready-made story,
@@ -288,6 +355,7 @@ export default function StoryCircle({
     const signal = startAction();
     lastSpokenRef.current = null;
     askedAgainRef.current = false;
+    openQuestionRef.current = null;
     storyIdRef.current = Date.now();
     setOpening(null);
     setStickers([]);
@@ -302,8 +370,11 @@ export default function StoryCircle({
         signal,
       });
       if (signal.aborted) return;
-      setOpening({ sentence: result.opening, question: result.question, topic });
-      setQuestion(`${result.opening} ${result.question}`);
+      setOpening({ sentence: result.opening, question: result.ask ?? result.question, topic });
+      openQuestionRef.current = result.ask && { text: result.ask, round: 1 };
+      const firstQuestion = `${result.opening} ${result.question}`;
+      setQuestion(firstQuestion);
+      setIdeas({ question: firstQuestion, items: result.ideas ?? [] });
       addSticker(result.sticker);
       await speak(result.audio_base64, "ready", signal);
     } catch (error) {
@@ -348,7 +419,7 @@ export default function StoryCircle({
       endStory();
       return;
     }
-    ask(kindWords + getQuestion(upcoming));
+    ask(kindWords + getQuestion(upcoming), upcoming);
   }
 
   // The last turn had no recording, so ask for the ending on its own.
@@ -380,19 +451,54 @@ export default function StoryCircle({
     }
   }
 
-  // Nobody spoke. Ask kindly once, then move on to the next child.
+  // The child may not know what to say, so Chintu offers two ideas. They are
+  // his ideas, not the child's, so they never go into turns.
+  async function offerIdeas(signal) {
+    setPhase("loading");
+    let text = getLine(language, "noHurry", { name: currentName });
+    try {
+      // LKG and UKG already see two ideas, so Chintu says the same ones again.
+      const items = hasIdeas
+        ? ideas.items
+        : (await getIdeas(currentTurn, signal)).ideas;
+      if (signal.aborted) return;
+      const [first, second] = items;
+      setIdeas({ question, items });
+      text = getLine(language, "ideas", {
+        name: currentName,
+        first: first.text,
+        second: second.text,
+      });
+    } catch (error) {
+      if (signal.aborted) return;
+      console.error("Getting ideas failed:", error);
+    }
+    await sayAside(text, signal);
+  }
+
+  // Nobody spoke. Offer ideas once, then move on to the next child.
   // The extra chance is optional, so there silence simply means no.
   function handleSilence(signal) {
     if (isTeacherTurn) setPhase("teacher-quiet");
     else if (askedAgainRef.current || currentTurn.isExtra) skipTurn("silent");
-    else sayAside("noHurry", signal);
+    else offerIdeas(signal);
   }
 
-  // Someone spoke, but it was not clear. Ask once, then wait for a tap, so
-  // a noisy room cannot make Chintu ask forever.
-  function handleUnclear(signal) {
-    if (askedAgainRef.current) setPhase("retake");
-    else sayAside("again", signal);
+  // No clear words. After a mere noise the child has not begun yet, so Chintu
+  // says nothing and listens again. If someone really spoke, he asks once, then
+  // waits for a tap, so a noisy room cannot make him ask forever.
+  function handleUnclear(signal, isBrief) {
+    if (isBrief && noisesRef.current < MAX_NOISES) {
+      noisesRef.current += 1;
+      setPhase("ready");
+      return;
+    }
+    noisesRef.current = 0;
+    if (isBrief) handleSilence(signal);
+    else if (askedAgainRef.current) setPhase("retake");
+    else {
+      sayAside(getLine(language, "again", { name: currentName }), signal);
+    }
   }
 
   // Sochne do: stop listening and give the child quiet time.
@@ -418,12 +524,13 @@ export default function StoryCircle({
     }
 
     if (recording.endedBy === "no-voice") {
+      noisesRef.current = 0;
       // Silence is never sent anywhere.
       handleSilence(signal);
       return;
     }
     if (!recording.blob.size || recording.durationMs < MIN_RECORDING_MS) {
-      handleUnclear(signal);
+      handleUnclear(signal, recording.isBrief);
       return;
     }
 
@@ -457,12 +564,14 @@ export default function StoryCircle({
     if (signal.aborted) return;
 
     if (result.retake) {
-      handleUnclear(signal);
+      handleUnclear(signal, recording.isBrief);
       return;
     }
 
+    noisesRef.current = 0;
     askedAgainRef.current = false;
     setQuestion(result.reply);
+    setIdeas({ question: result.reply, items: result.ideas ?? [] });
     if (result.teacher_alert) {
       // Private words: not kept in turns, and the circle stays on this child.
       await speak(result.audio_base64, "teacher-alert", signal);
@@ -473,6 +582,11 @@ export default function StoryCircle({
       ...earlier,
       { name: currentName, text: result.transcript },
     ]);
+    // ask is null when there is no new question, as at the end.
+    openQuestionRef.current = result.ask && {
+      text: result.ask,
+      round: nextTurn.round,
+    };
     addSticker(result.sticker);
     setStep(step + 1);
     setIsTeacherTurn(false);
@@ -502,6 +616,13 @@ export default function StoryCircle({
       startAction();
     }
     setPhase("paused");
+  }
+
+  // Teacher help: Chintu and the mic stop, and nothing is recorded or sent.
+  function explain() {
+    startAction();
+    askedAgainRef.current = false;
+    setPhase("explaining");
   }
 
   function continueCircle() {
@@ -586,12 +707,14 @@ export default function StoryCircle({
           <TeacherControls
             language={language}
             isPaused={isPaused}
-            canPause={isRunning && !isBusy}
+            canPause={isRunning && !isBusy && !isExplaining}
+            canHelp={canHelp}
             canRepeat={isRunning && !isBusy}
             canGoNext={isRunning && !isOver && opening !== null}
             canFinish={isRunning}
             onPause={pauseCircle}
             onContinue={continueCircle}
+            onHelp={explain}
             onRepeat={repeatQuestion}
             onNext={() => skipTurn("next")}
             onFinish={finishCircle}
@@ -643,6 +766,9 @@ export default function StoryCircle({
             text={getStatusText(phase, currentName, currentTurn?.isExtra, language)}
             tone={STATUS_TONES[phase]}
           />
+          {hasIdeas && !isOver && (
+            <IdeaCards ideas={ideas.items} language={language} />
+          )}
           {phase === "quiet" && (
             <div
               aria-hidden="true"
@@ -675,7 +801,16 @@ export default function StoryCircle({
               </ActionButton>
             </div>
           )}
-          {!isSetup && (
+          {isExplaining && (
+            <button
+              type="button"
+              onClick={repeatQuestion}
+              className="mt-auto min-h-20 cursor-pointer self-center rounded-full bg-primary px-16 text-2xl font-bold text-on-primary hover:opacity-95"
+            >
+              {getLine(language, "continue", {})}
+            </button>
+          )}
+          {!isSetup && !isExplaining && (
             <div className="mt-auto flex flex-wrap items-center justify-center gap-8 pb-2">
               <ActionButton
                 disabled={

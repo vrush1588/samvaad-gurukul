@@ -119,12 +119,19 @@ class TurnEndpointTests(TestCase):
 
     def test_all_indian_language_options_have_server_configuration(self) -> None:
         expected_codes = {
-            "hi-IN", "en-IN", "gu-IN", "kn-IN", "mr-IN", "pa-IN", "ta-IN",
+            "hi-IN", "en-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN",
+            "pa-IN", "ta-IN", "te-IN",
         }
         self.assertTrue(expected_codes.issubset(main.LANGUAGE_INSTRUCTIONS))
         for language_code in expected_codes:
             self.assertIn(language_code, main.TTS_VOICES)
             self.assertIn(language_code, main.SCRIPTS)
+        for language_code, sample in {
+            "bn-IN": "গল্প",
+            "ml-IN": "കഥ",
+            "te-IN": "కథ",
+        }.items():
+            self.assertTrue(main.is_in_script(sample, language_code))
 
     @patch("main.get_client")
     def test_rejects_audio_over_25_seconds_before_calling_sarvam(
@@ -179,6 +186,7 @@ class SpeakEndpointTests(TestCase):
         get_client.assert_not_called()
 
 
+@patch("main.USE_AI_STICKERS", True)
 class StoryTurnTests(TestCase):
     def setUp(self) -> None:
         self.client = TestClient(main.app)
@@ -198,7 +206,7 @@ class StoryTurnTests(TestCase):
             "name": "Child A",
             "next_name": "Child B",
             "opening": "A bird sang.",
-            "opening_question": "Child C, who heard it?",
+            "opening_question": "who heard it?",
             "grade": 3,
             "history": [{"name": "Child C", "text": "earlier words"}],
             "audio_base64": "dGVzdA==",
@@ -211,11 +219,14 @@ class StoryTurnTests(TestCase):
         return self.client.post("/api/turn?language_code=en-IN", json=body | changes)
 
     @patch("main.get_client")
-    def test_sends_names_grade_and_history_to_chat(self, get_client: Mock) -> None:
+    def test_sends_grade_and_history_but_no_names_to_chat(self, get_client: Mock) -> None:
         response = self.post_turn(get_client, fields())
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["reply"], "Lovely. Child B, what next?")
+        self.assertEqual(
+            response.json()["reply"], "Child A, Lovely. Child B, what next?"
+        )
+        self.assertEqual(response.json()["ask"], "what next?")
         self.assertEqual(response.json()["sticker"], "bird")
         self.assertFalse(response.json()["teacher_alert"])
         # Calls: safety check, question, sticker.
@@ -226,13 +237,24 @@ class StoryTurnTests(TestCase):
             "round 1 of 2",
             "Is it the last turn: no",
             "Your question is for: round 2 of 2",
-            "Chintu's opening: A bird sang. Child C, who heard it?",
-            "Child C: earlier words",
-            "Child A just said: spoken words",
+            "Chintu's opening: A bird sang. who heard it?",
+            "- earlier words",
+            "The current child just said: spoken words",
         ):
             self.assertIn(expected, messages[1]["content"])
-        # The AI is never told who is next. The code fills the name in.
-        self.assertNotIn("Child B", messages[1]["content"])
+        # The AI is never told any name. The code fills them in.
+        for name in ("Child A", "Child B", "Child C"):
+            self.assertNotIn(name, messages[1]["content"])
+
+    @patch("main.get_client")
+    def test_accepts_lkg_grade_on_story_turn(self, get_client: Mock) -> None:
+        response = self.post_turn(get_client, fields(), grade="LKG")
+
+        self.assertEqual(response.status_code, 200)
+        messages = self.sarvam.chat.completions_v2.call_args_list[1].kwargs[
+            "messages"
+        ]
+        self.assertIn("Grade: LKG", messages[1]["content"])
 
     @patch("main.get_client")
     def test_unknown_stickers_are_dropped(self, get_client: Mock) -> None:
@@ -314,7 +336,8 @@ class StoryTurnTests(TestCase):
     ) -> None:
         offer = main.EXTRA_CHANCE["en-IN"].format(name="Child B")
         response = self.post_turn(get_client, fields(), next_is_extra=True)
-        self.assertEqual(response.json()["reply"], f"Lovely. {offer}")
+        self.assertEqual(response.json()["reply"], f"Child A, Lovely. {offer}")
+        self.assertIsNone(response.json()["ask"])
 
     @patch("main.get_client")
     def test_safety_check_runs_first_and_stops_the_story(
@@ -412,6 +435,92 @@ class EndingTests(TestCase):
         get_client.assert_not_called()
 
 
+class NoStickerTests(TestCase):
+    @patch("main.get_client")
+    def test_stickers_are_off_and_cost_no_request(self, get_client: Mock) -> None:
+        self.assertFalse(main.USE_AI_STICKERS)
+        sticker = main.pick_sticker(get_client(), "a bird", ["bird"], "en-IN")
+        self.assertEqual(sticker, "none")
+        get_client.return_value.chat.completions_v2.assert_not_called()
+
+
+class IdeasTests(TestCase):
+    GOOD = {"text_1": "a bird", "emoji_1": "🐦", "text_2": "a ball", "emoji_2": "⚽"}
+
+    def post_ideas(self, get_client: Mock, **changes: object) -> Response:
+        self.sarvam = get_client.return_value
+        self.sarvam.chat.completions_v2.return_value = SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(content=json.dumps(self.GOOD | changes))
+                )
+            ]
+        )
+        return TestClient(main.app).post(
+            "/api/ideas?language_code=en-IN",
+            json={
+                "grade": 2,
+                "opening": "A cat sat.",
+                "question": "what did it see?",
+                "history": [{"name": "Child A", "text": "earlier words"}],
+            },
+        )
+
+    @patch("main.get_client")
+    def test_returns_two_ideas_and_sends_no_names(self, get_client: Mock) -> None:
+        response = self.post_ideas(get_client)
+        self.assertEqual(
+            response.json(),
+            {
+                "ideas": [
+                    {"text": "a bird", "emoji": "🐦"},
+                    {"text": "a ball", "emoji": "⚽"},
+                ],
+                "choice": "A bird, or a ball?",
+            },
+        )
+        sent = str(self.sarvam.chat.completions_v2.call_args.kwargs["messages"])
+        self.assertIn("earlier words", sent)
+        self.assertNotIn("Child A", sent)
+
+    @patch("main.get_client")
+    def test_each_idea_keeps_one_emoji_of_its_own(self, get_client: Mock) -> None:
+        response = self.post_ideas(
+            get_client, emoji_1="🐘🌳", text_1="to the park 🌳", emoji_2="💧🐘"
+        )
+        self.assertEqual(
+            response.json()["ideas"],
+            [
+                {"text": "to the park", "emoji": "🌳"},
+                {"text": "a ball", "emoji": "💧"},
+            ],
+        )
+
+    @patch("main.get_client")
+    def test_unusable_ideas_are_refused(self, get_client: Mock) -> None:
+        for changes in (
+            {"text_2": "A bird"},
+            {"text_1": "पक्षी"},
+            {"text_1": "Was it a bird?"},
+            {"emoji_1": "bird"},
+            {"emoji_1": "🔫"},
+            {"emoji_1": "⚽"},
+        ):
+            self.assertEqual(
+                self.post_ideas(get_client, **changes).status_code, 502, changes
+            )
+
+    @patch("main.get_client")
+    def test_bad_request_does_not_echo_words(self, get_client: Mock) -> None:
+        response = TestClient(main.app).post(
+            "/api/ideas?language_code=en-IN",
+            json={"history": [{"name": "Child A", "text": "private words"}]},
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertNotIn("private words", response.text)
+        get_client.assert_not_called()
+
+
 class GoodEndingTests(TestCase):
     def test_wants_two_finished_sentences_and_no_question(self) -> None:
         for text in ("One. Two!", "एक हुआ। दो हुआ।", 'One. "Two!"'):
@@ -420,6 +529,7 @@ class GoodEndingTests(TestCase):
             self.assertFalse(main.is_good_ending(text), text)
 
 
+@patch("main.USE_AI_STICKERS", True)
 class StartTests(TestCase):
     def setUp(self) -> None:
         self.client = TestClient(main.app)
@@ -460,6 +570,8 @@ class StartTests(TestCase):
             {
                 "opening": "A robot found a kite.",
                 "question": "Child A, what did it do?",
+                "ask": "what did it do?",
+                "ideas": [],
                 "sticker": "kite",
                 "audio_base64": "YQ==",
             },
@@ -472,6 +584,48 @@ class StartTests(TestCase):
         self.assertIn("Place: outer space", call["messages"][1]["content"])
         # The child's name is never sent to the AI.
         self.assertNotIn("Child A", str(call["messages"]))
+
+    @patch("main.get_client")
+    def test_accepts_lkg_and_ukg_grades(self, get_client: Mock) -> None:
+        for grade in ("LKG", "UKG"):
+            response = self.post_start(
+                get_client,
+                self.opening(),
+                json.dumps(IdeasTests.GOOD),
+                self.opening(),
+                grade=grade,
+            )
+            self.assertEqual(response.status_code, 200)
+            prompt = self.sarvam.chat.completions_v2.call_args_list[-3].kwargs[
+                "messages"
+            ][1]["content"]
+            self.assertIn(f"Grade: {grade}", prompt)
+
+    @patch("main.get_client")
+    def test_small_children_hear_two_ideas_slowly(self, get_client: Mock) -> None:
+        ideas = json.dumps(IdeasTests.GOOD)
+        response = self.post_start(
+            get_client, self.opening(), ideas, self.opening(), grade="LKG"
+        )
+        self.assertEqual(len(response.json()["ideas"]), 2)
+        speech = self.sarvam.text_to_speech.convert.call_args.kwargs
+        self.assertEqual(
+            speech["text"],
+            "A robot found a kite. Child A, what did it do? A bird, or a ball?",
+        )
+        self.assertEqual(speech["pace"], main.SMALL_PACE)
+        prompt = self.sarvam.chat.completions_v2.call_args_list[0].kwargs["messages"]
+        self.assertIn(main.SMALL_CHILDREN_PROMPT, prompt[0]["content"])
+
+    @patch("main.get_client")
+    def test_other_grades_are_unchanged(self, get_client: Mock) -> None:
+        response = self.post_start(get_client, self.opening(), self.opening())
+        self.assertEqual(response.json()["ideas"], [])
+        self.assertEqual(
+            self.sarvam.text_to_speech.convert.call_args.kwargs["pace"], 1.0
+        )
+        prompt = self.sarvam.chat.completions_v2.call_args_list[0].kwargs["messages"]
+        self.assertNotIn(main.SMALL_CHILDREN_PROMPT, prompt[0]["content"])
 
     @patch("main.get_client")
     def test_tries_again_after_an_unusable_opening(self, get_client: Mock) -> None:
@@ -492,6 +646,7 @@ class StartTests(TestCase):
     def test_rejects_bad_input_before_calling_sarvam(self, get_client: Mock) -> None:
         for changes in (
             {"language": "xx-XX"},
+            {"grade": 0},
             {"grade": 9},
             {"topic": "horror"},
             {"first_name": " "},

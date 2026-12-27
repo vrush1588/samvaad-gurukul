@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import chintuListening from "../assets/winter-listening.webp";
 import LetterBoxes from "../components/LetterBoxes.jsx";
 import LetterKeyboard from "../components/LetterKeyboard.jsx";
-import QuizFeedback from "../components/QuizFeedback.jsx";
+import QuizFeedback, {
+  getFeedbackAudio,
+  getFeedbackSpeech,
+} from "../components/QuizFeedback.jsx";
 import QuizHeader from "../components/QuizHeader.jsx";
 import QuizResult from "../components/QuizResult.jsx";
 import SpeechProblem from "../components/SpeechProblem.jsx";
@@ -10,6 +13,7 @@ import SunoButton from "../components/SunoButton.jsx";
 import { useQuizRound } from "../hooks/useQuizRound.js";
 import { useSpeech } from "../hooks/useSpeech.js";
 import { makeSpellingRound } from "../state/quiz.js";
+import { formatGrade } from "../state/grade.js";
 
 // One short word alone is easy to mishear ("school" sounds like "cool"),
 // so Chintu says it twice, like a real spelling bee.
@@ -17,7 +21,13 @@ function getSpokenWord(word) {
   return `Your word is ${word}. ${word}.`;
 }
 
-export default function SpellBee({ grade, onBack, onPlayAgain, onHome }) {
+export default function SpellBee({
+  grade,
+  language,
+  onBack,
+  onPlayAgain,
+  onHome,
+}) {
   const [round] = useState(() => makeSpellingRound(grade));
   const [typed, setTyped] = useState("");
   const quiz = useQuizRound(round);
@@ -41,6 +51,10 @@ export default function SpellBee({ grade, onBack, onPlayAgain, onHome }) {
     if (!isFull) return;
     speech.stop();
     quiz.check(isCorrect);
+    void speech.playAudio(
+      getFeedbackAudio(isCorrect, language),
+      getFeedbackSpeech(isCorrect, language),
+    );
   }
 
   function tryAgain() {
@@ -105,7 +119,7 @@ export default function SpellBee({ grade, onBack, onPlayAgain, onHome }) {
     <div className="winter-sky flex min-h-screen flex-col font-winter">
       <QuizHeader
         title="Spell Bee"
-        subtitle={`Grade ${grade} · The word is hidden until you check`}
+        subtitle={`${formatGrade(grade, "Grade")} · The word is hidden until you check`}
         index={quiz.index}
         count={round.length}
         onBack={onBack}
@@ -156,6 +170,7 @@ export default function SpellBee({ grade, onBack, onPlayAgain, onHome }) {
             isCorrect={isCorrect}
             answer={word.toUpperCase()}
             isLast={quiz.isLast}
+            language={language}
             sunoButton={
               <div className="flex flex-col items-end gap-1">
                 <SunoButton speech={speech} text={getSpokenWord(word)} />

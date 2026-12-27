@@ -9,8 +9,8 @@ import SnowyHills from "../components/SnowyHills.jsx";
 import WinterCard from "../components/WinterCard.jsx";
 import { useOnline } from "../hooks/useOnline.js";
 import { LANGUAGES, getLine } from "../i18n/index.js";
+import { GRADE_OPTIONS } from "../state/grade.js";
 
-const GRADES = [2, 3, 4, 5];
 const LIGHT_COLOURS = [
   "bg-light-gold",
   "bg-light-pink",
@@ -91,19 +91,19 @@ function GradePicker({ grade, onChange, language }) {
         {getLine(language, "selectGrade", {})}
       </p>
       <div role="group" aria-labelledby="grade-label" className="grid grid-cols-4 gap-2">
-        {GRADES.map((option) => (
+        {GRADE_OPTIONS.map((option) => (
           <button
-            key={option}
+            key={option.value}
             type="button"
-            aria-pressed={option === grade}
-            onClick={() => onChange(option)}
+            aria-pressed={option.value === grade}
+            onClick={() => onChange(option.value)}
             className={`min-h-14 cursor-pointer rounded-[20px] border-2 text-xl font-extrabold transition-colors duration-[120ms] ${
-              option === grade
+              option.value === grade
                 ? "border-primary bg-primary text-on-primary ring-4 ring-primary-container"
                 : "border-snow-line bg-white hover:border-primary"
             }`}
           >
-            {option}
+            {option.label}
           </button>
         ))}
       </div>

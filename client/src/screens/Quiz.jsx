@@ -4,10 +4,11 @@ import spellBeeImage from "../assets/spellbee.png";
 import chintuWaving from "../assets/winter-chintu.webp";
 import ActionButton from "../components/ActionButton.jsx";
 import ModeCard from "../components/ModeCard.jsx";
+import { formatGrade } from "../state/grade.js";
 import Olympiad from "./Olympiad.jsx";
 import SpellBee from "./SpellBee.jsx";
 
-export default function Quiz({ grade, onHome }) {
+export default function Quiz({ grade, language, onHome }) {
   // "choose" | "olympiad" | "spelling"
   const [mode, setMode] = useState("choose");
   const [roundNumber, setRoundNumber] = useState(1);
@@ -19,6 +20,7 @@ export default function Quiz({ grade, onHome }) {
       <Game
         key={roundNumber}
         grade={grade}
+        language={language}
         onBack={() => setMode("choose")}
         onPlayAgain={() => setRoundNumber(roundNumber + 1)}
         onHome={onHome}
@@ -38,7 +40,7 @@ export default function Quiz({ grade, onHome }) {
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <p className="rounded-full bg-primary-container px-4 py-1 text-sm font-semibold text-on-primary-container">
-              Grade {grade} · English
+              {formatGrade(grade, "Grade")} · English
             </p>
             <ActionButton onClick={onHome}>Back to Home</ActionButton>
           </div>
