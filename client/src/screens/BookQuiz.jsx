@@ -22,7 +22,8 @@ const PROBLEMS = {
   "slow-down": "Chintu needs a short rest. Please try again in a few minutes.",
   "daily-limit": "Chintu has read enough for today. Please come back tomorrow.",
 };
-const OTHER_PROBLEM = "Something went wrong. Please try again.";
+const OTHER_PROBLEM =
+  "Chintu could not make a quiz. Please check that the page language is right, and try again.";
 
 export default function BookQuiz({
   grade,
