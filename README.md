@@ -22,9 +22,10 @@ Built for the Sarvam AI hackathon, track: *Learn a New Skill*.
 
 ## Why
 
-Many children stay quiet in class, especially when they must answer alone or in
-a second language. Story Circle gives every child a named turn, in a language
-they choose, with no scores and no wrong answers.
+Samvaad Gurukul helps children build communication and thinking skills by making
+stories together, out loud. In Story Circle, they listen to a friend's idea, think
+of what happens next, and say it in a language they choose. Every child gets a
+named turn, with no scores and no wrong answers.
 
 ## What it does
 

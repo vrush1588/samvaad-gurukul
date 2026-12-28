@@ -102,14 +102,13 @@ export default function AboutPanel() {
         <h2 className={HEADING}>Why we made this</h2>
         <div className="mt-3 flex max-w-3xl flex-col gap-3">
           <p>
-            Many children stay quiet in class. Some are shy. Some are afraid of
-            a wrong answer. Some think in one language and must answer in
-            another.
+            Children learn to communicate by talking, and learn to think by
+            imagining. In Story Circle they do both: they listen to a
+            friend&rsquo;s idea, think of what happens next, and say it out loud
+            in a language they choose.
           </p>
           <p>
-            But children love to tell stories. So here they don&rsquo;t have to
-            give the right answer. They only have to say what happens next, in a
-            language they choose.
+            There is no right answer to remember, so every child can join in.
           </p>
         </div>
         <ul className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
