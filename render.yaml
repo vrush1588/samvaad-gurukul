@@ -1,0 +1,27 @@
+# One web service: FastAPI serves the API and the built React app.
+services:
+  - type: web
+    name: samvaad-gurukul
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r server/requirements.txt && npm ci --include=dev --prefix client && npm run build --prefix client
+    # One worker on purpose: the usage limits are counted in memory.
+    startCommand: python -m uvicorn main:app --app-dir server --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: NODE_VERSION
+        value: 26.13.1
+      # Render asks for this value. Never write the key in this file.
+      - key: SARVAM_API_KEY
+        sync: false
+      # Paid requests to Sarvam in one day (India time), for everyone together.
+      - key: MAX_SARVAM_CALLS_PER_DAY
+        value: "300"
+      # Requests from one internet connection. A class on one Wi-Fi shares this.
+      - key: MAX_VISITOR_REQUESTS_PER_MINUTE
+        value: "20"
+      - key: MAX_VISITOR_REQUESTS_PER_HOUR
+        value: "100"

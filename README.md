@@ -186,6 +186,29 @@ Open <http://localhost:5173> and allow the microphone when the browser asks.
 
 After changing server code, stop the server and start it again.
 
+## Put it online with Render
+
+`render.yaml` describes one web service: FastAPI serves both the API and the
+built React app.
+
+1. In the [Render Dashboard](https://dashboard.render.com), choose
+   **New > Blueprint** and connect this repository.
+2. Enter your key when Render asks for `SARVAM_API_KEY`. It is stored in
+   Render's settings, never in this repository.
+3. Apply, wait for the build, and open the service's `onrender.com` address.
+
+**Usage limits** protect the Sarvam quota. Change them in `render.yaml`:
+
+| Setting | Default | What it limits |
+|---|---|---|
+| `MAX_SARVAM_CALLS_PER_DAY` | 300 | Paid requests to Sarvam in a day (India time), for everyone together |
+| `MAX_VISITOR_REQUESTS_PER_MINUTE` | 20 | Requests from one internet connection |
+| `MAX_VISITOR_REQUESTS_PER_HOUR` | 100 | Requests from one internet connection |
+
+The counts are kept in memory, so they start again from zero when the service
+restarts, and the service must run as one process. On Render's free plan the
+service sleeps after 15 quiet minutes, and the next visit takes about a minute.
+
 ## Tests
 
 From the project folder:
@@ -214,6 +237,7 @@ The tests do not call Sarvam, so they need no key and cost nothing.
 | `client/src/state` | Plain rules: turns, seats, voice detection, and history |
 | `client/src/i18n` | Screen text in eleven languages |
 | `server/main.py` | The API, and the only code that talks to Sarvam |
+| `server/limits.py` | Usage limits for each visitor and for the whole day |
 | `server/prompts` | Chintu's instructions |
 
 Built with React 19, Vite, Tailwind CSS, and FastAPI.

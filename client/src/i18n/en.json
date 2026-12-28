@@ -11,6 +11,7 @@
   "again": "{name}, I could not hear that well. Please say it again.",
   "teacher": "Teacher, now it is your turn. How can everything turn out well in our story?",
   "statusStarting": "Chintu is thinking of a new story...",
+  "statusLimit": "Chintu is resting now. Please try again later.",
   "statusStartError": "A new story could not be created. Try again.",
   "statusLoading": "Chintu is getting ready...",
   "statusSpeaking": "Chintu is speaking...",

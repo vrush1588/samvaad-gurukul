@@ -9,6 +9,7 @@ import SnowyHills from "../components/SnowyHills.jsx";
 import WinterCard from "../components/WinterCard.jsx";
 import AboutPanel from "../components/AboutPanel.jsx";
 import DemoPanel from "../components/DemoPanel.jsx";
+import FeedbackCard from "../components/FeedbackCard.jsx";
 import { useOnline } from "../hooks/useOnline.js";
 import { LANGUAGES, getLine } from "../i18n/index.js";
 import { GRADE_OPTIONS } from "../state/grade.js";
@@ -281,6 +282,7 @@ export default function Home({
             </section>
           </>
         )}
+        <FeedbackCard />
       </main>
     </div>
   );

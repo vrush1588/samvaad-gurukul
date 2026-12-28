@@ -8,7 +8,12 @@ async function postJson(url, body, signal) {
     body: JSON.stringify(body),
     signal,
   });
-  if (!response.ok) throw new Error(`Server returned ${response.status}`);
+  if (!response.ok) {
+    const error = new Error(`Server returned ${response.status}`);
+    // 429 means a usage limit was reached.
+    error.isLimit = response.status === 429;
+    throw error;
+  }
   return response.json();
 }
 

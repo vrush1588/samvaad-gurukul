@@ -140,6 +140,8 @@ export default function StoryCircle({
   // | "turn-error" | "teacher-alert" | "quiet" | "teacher-quiet"
   // | "explaining" | "paused" | "ending" | "ending-waiting" | "finished" | "report"
   const [phase, setPhase] = useState("idle");
+  // True when the last problem was a usage limit, so "try again" would not help.
+  const [isLimited, setIsLimited] = useState(false);
   const [topic, setTopic] = useState(initialTopic);
   // How this story began: { sentence, question, topic }. null before that.
   const [opening, setOpening] = useState(null);
@@ -267,6 +269,7 @@ export default function StoryCircle({
     player.stop();
     recorder.cancel();
     actionRef.current = new AbortController();
+    setIsLimited(false);
     return actionRef.current.signal;
   }
 
@@ -324,6 +327,7 @@ export default function StoryCircle({
     } catch (error) {
       if (signal.aborted) return;
       console.error("Getting Chintu's voice failed:", error);
+      setIsLimited(Boolean(error.isLimit));
       setPhase("error");
     }
   }
@@ -391,6 +395,7 @@ export default function StoryCircle({
     } catch (error) {
       if (signal.aborted) return;
       console.error("Starting a story failed:", error);
+      setIsLimited(Boolean(error.isLimit));
       setPhase("start-error");
     }
   }
@@ -458,6 +463,7 @@ export default function StoryCircle({
     } catch (error) {
       if (signal.aborted) return;
       console.error("Getting the ending failed:", error);
+      setIsLimited(Boolean(error.isLimit));
       setPhase("ending-waiting");
     }
   }
@@ -569,6 +575,7 @@ export default function StoryCircle({
     } catch (error) {
       if (signal.aborted) return;
       console.error("Sending the turn failed:", error);
+      setIsLimited(Boolean(error.isLimit));
       setPhase("turn-error");
       return;
     }
@@ -775,7 +782,11 @@ export default function StoryCircle({
             language={language}
           />
           <StatusPill
-            text={getStatusText(phase, currentName, currentTurn?.isExtra, language)}
+            text={
+              isLimited
+                ? getLine(language, "statusLimit", {})
+                : getStatusText(phase, currentName, currentTurn?.isExtra, language)
+            }
             tone={STATUS_TONES[phase]}
           />
           {hasIdeas && !isOver && (

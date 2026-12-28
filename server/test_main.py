@@ -1,5 +1,8 @@
 import io
 import json
+from datetime import datetime, timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock, patch
@@ -7,8 +10,15 @@ from unittest.mock import Mock, patch
 from fastapi.testclient import TestClient
 from httpx import Response
 from pypdf import PdfWriter
+from sarvamai.core.api_error import ApiError
 
 import main
+from limits import INDIA, LimitReached, UsageLimits
+
+
+def setUpModule() -> None:
+    # The other tests send many requests from one "visitor".
+    main.usage = UsageLimits(10_000, 10_000, 10_000)
 
 
 def fields(**changes: object) -> str:
@@ -877,3 +887,130 @@ class BookQuizTests(TestCase):
             "मधुमक्खी के कितने पैर होते हैं?", "छह", "मधुमक्खी के छह पैर होते हैं।", "दो", "चार", "आठ"
         )
         self.assertTrue(main.is_good_book_question(good, page))
+
+
+class UsageLimitTests(TestCase):
+    def setUp(self) -> None:
+        self.time = datetime(2026, 12, 28, 23, 0, tzinfo=INDIA)
+
+    def make(self, day: int = 100, minute: int = 100, hour: int = 100) -> UsageLimits:
+        return UsageLimits(day, minute, hour, now=lambda: self.time)
+
+    def test_daily_limit_is_shared_and_starts_again_at_midnight(self) -> None:
+        limits = self.make(day=2)
+        limits.count_sarvam_call()
+        limits.count_sarvam_call()
+        with self.assertRaises(LimitReached) as caught:
+            limits.count_sarvam_call()
+        self.assertEqual(caught.exception.code, "daily-limit")
+        with self.assertRaises(LimitReached):
+            limits.count_visit("anyone")
+        self.time += timedelta(hours=1)
+        limits.count_visit("anyone")
+        limits.count_sarvam_call()
+
+    def test_visitor_limits_do_not_block_others(self) -> None:
+        limits = self.make(minute=2, hour=3)
+        limits.count_visit("a")
+        limits.count_visit("a")
+        with self.assertRaises(LimitReached) as caught:
+            limits.count_visit("a")
+        self.assertEqual(caught.exception.code, "slow-down")
+        limits.count_visit("b")
+        self.time += timedelta(minutes=2)
+        limits.count_visit("a")
+        self.time += timedelta(minutes=2)
+        with self.assertRaises(LimitReached):
+            limits.count_visit("a")
+        self.time += timedelta(hours=1)
+        limits.count_visit("c")
+        self.assertEqual(set(limits.visits), {"c"})
+
+    @patch("main.get_client")
+    def test_no_request_reaches_sarvam_after_the_daily_limit(
+        self, get_client: Mock
+    ) -> None:
+        convert = get_client.return_value.text_to_speech.convert
+        convert.return_value = SimpleNamespace(audios=["dGVzdA=="])
+        app = TestClient(main.app)
+        body = {"text": "Hello", "language_code": "en-IN"}
+        with patch("main.usage", self.make(day=1)):
+            self.assertEqual(app.post("/api/speak", json=body).status_code, 200)
+            refused = app.post("/api/speak", json=body)
+            self.assertEqual(app.get("/api/health").status_code, 200)
+        self.assertEqual(refused.status_code, 429)
+        self.assertEqual(refused.json(), {"detail": "daily-limit"})
+        self.assertEqual(convert.call_count, 1)
+
+    @patch("main.get_client")
+    def test_limit_also_stops_in_the_middle_of_a_request(
+        self, get_client: Mock
+    ) -> None:
+        fake = get_client.return_value
+        fake.speech_to_text.transcribe.return_value = SimpleNamespace(transcript="hi")
+        with patch("main.usage", self.make(day=1)):
+            response = TestClient(main.app).post(
+                "/api/turn?language_code=en-IN",
+                content=b"audio",
+                headers={
+                    "Content-Type": "audio/webm",
+                    "X-Recording-Duration-Ms": "1000",
+                },
+            )
+        self.assertEqual(response.status_code, 429)
+        fake.chat.completions_v2.assert_not_called()
+
+    @patch("main.get_client")
+    def test_says_so_when_sarvam_credits_are_finished(self, get_client: Mock) -> None:
+        convert = get_client.return_value.text_to_speech.convert
+        body = {"text": "Hello", "language_code": "en-IN"}
+        for status, expected in (
+            (402, (429, "daily-limit")),
+            (429, (429, "slow-down")),
+            (500, (502, "Bulbul request failed (HTTP 500).")),
+        ):
+            convert.side_effect = ApiError(status_code=status, body="private")
+            response = TestClient(main.app).post("/api/speak", json=body)
+            self.assertEqual(
+                (response.status_code, response.json()["detail"]), expected
+            )
+
+    def test_refuses_a_huge_or_unmeasured_body(self) -> None:
+        app = TestClient(main.app)
+        with patch("main.MAX_BODY_BYTES", 10):
+            self.assertEqual(app.post("/api/speak", content=b"x" * 11).status_code, 413)
+        self.assertEqual(
+            app.post("/api/speak", content=iter([b"x"])).status_code, 411
+        )
+
+
+class ReactAppTests(TestCase):
+    def setUp(self) -> None:
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name).resolve()
+        dist = root / "dist"
+        (dist / "assets").mkdir(parents=True)
+        (dist / "index.html").write_text("the app")
+        (dist / "assets" / "a.js").write_text("code")
+        (root / "secret.txt").write_text("secret")
+        patcher = patch("main.CLIENT_DIST", dist)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.app = TestClient(main.app)
+
+    def test_serves_files_and_falls_back_to_the_app(self) -> None:
+        self.assertEqual(self.app.get("/").text, "the app")
+        self.assertEqual(self.app.get("/any/address").text, "the app")
+        script = self.app.get("/assets/a.js")
+        self.assertEqual(script.text, "code")
+        self.assertIn("immutable", script.headers["cache-control"])
+
+    def test_missing_files_and_api_addresses_are_not_the_app(self) -> None:
+        self.assertEqual(self.app.get("/assets/old.js").status_code, 404)
+        self.assertEqual(self.app.get("/api/nothing").status_code, 404)
+        self.assertEqual(self.app.get("/api/health").json(), {"status": "ok"})
+
+    def test_never_serves_files_outside_the_app(self) -> None:
+        for path in ("/%2e%2e/secret.txt", "/..%2fsecret.txt", "/..%5csecret.txt"):
+            self.assertNotIn("secret", self.app.get(path).text)

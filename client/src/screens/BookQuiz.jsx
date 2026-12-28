@@ -19,6 +19,8 @@ const PROBLEMS = {
   unreadable: "Chintu could not read this page. Try a clear, straight photo.",
   "not-suitable": "This page does not look right for a children's quiz. Try another.",
   "too-slow": "Reading took too long. Please try again.",
+  "slow-down": "Chintu needs a short rest. Please try again in a few minutes.",
+  "daily-limit": "Chintu has read enough for today. Please come back tomorrow.",
 };
 const OTHER_PROBLEM = "Something went wrong. Please try again.";
 

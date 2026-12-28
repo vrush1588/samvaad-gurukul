@@ -20,6 +20,8 @@ For LKG through Grade 5. Eleven languages: hi, en, bn, gu, kn, ml, mr, od, pa, t
 - client/src/screens: one file per screen. App.jsx picks the screen.
 - client/src/state: plain logic (turns, silence, quiz rounds, history).
 - client/src/i18n: words in eleven languages. A new line goes in all eleven files.
+- server/limits.py: usage limits, counted in memory (one server process only).
+- render.yaml: how Render builds and starts the app.
 - server/main.py: all routes. server/prompts: what the AI is told.
 
 ## Design

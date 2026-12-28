@@ -15,15 +15,38 @@ from typing import Annotated, Any, Literal, TypeVar
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pypdf import PdfReader
 from pydantic import BaseModel, Field, StringConstraints, ValidationError, model_validator
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 from starlette.concurrency import run_in_threadpool
 
+from limits import LimitReached, UsageLimits
+
 app = FastAPI()
 
+# On Render there is no .env file. The values come from its settings page.
 load_dotenv(Path(__file__).with_name(".env"))
+usage = UsageLimits.from_env()
+MAX_BODY_BYTES = 12 * 1024 * 1024
+
+
+@app.middleware("http")
+async def guard_api(request: Request, call_next: Callable[..., Any]) -> Response:
+    """Every POST to the API can cost quota, so it is counted first."""
+    if request.method != "POST" or not request.url.path.startswith("/api/"):
+        return await call_next(request)
+    size = request.headers.get("content-length", "")
+    if not size.isdigit():
+        return JSONResponse({"detail": "length-required"}, status_code=411)
+    if int(size) > MAX_BODY_BYTES:
+        return JSONResponse({"detail": "too-big"}, status_code=413)
+    try:
+        usage.count_visit(request.client.host if request.client else "unknown")
+    except LimitReached as limit:
+        return JSONResponse({"detail": limit.code}, status_code=429)
+    return await call_next(request)
 
 LANGUAGE_INSTRUCTIONS = {
     "hi-IN": "Hindi, written in Devanagari",
@@ -256,17 +279,30 @@ def get_client() -> SarvamAI:
     if not api_key:
         raise HTTPException(
             status_code=503,
-            detail="Sarvam is not configured. Add SARVAM_API_KEY to server/.env.",
+            detail="Sarvam is not configured. Set SARVAM_API_KEY.",
         )
     return SarvamAI(api_subscription_key=api_key)
 
 
-def timed_call(service: str, call: Callable[[], Result]) -> tuple[Result, float]:
+def timed_call(
+    service: str, call: Callable[[], Result], is_paid: bool = True
+) -> tuple[Result, float]:
+    """Every request to Sarvam goes through here, so the daily limit holds."""
+    if is_paid:
+        try:
+            usage.count_sarvam_call()
+        except LimitReached as limit:
+            raise HTTPException(status_code=429, detail=limit.code) from limit
     started_at = perf_counter()
     try:
         result = call()
     except ApiError as error:
         status = error.status_code or "unknown"
+        # 402: the credits are finished. 429: too many requests in a minute.
+        # The screen then says that Chintu is resting.
+        if status in (402, 429):
+            code = "daily-limit" if status == 402 else "slow-down"
+            raise HTTPException(status_code=429, detail=code) from error
         raise HTTPException(
             status_code=502,
             detail=f"{service} request failed (HTTP {status}).",
@@ -983,7 +1019,9 @@ def read_book_page(client: SarvamAI, data: bytes, language_code: str) -> str:
     give_up_at = monotonic() + BOOK_READ_SECONDS
     while True:
         job_status, _ = timed_call(
-            "Sarvam Vision", lambda: client.doc_ai.get_status(job.job_id)
+            "Sarvam Vision",
+            lambda: client.doc_ai.get_status(job.job_id),
+            is_paid=False,
         )
         if job_status.status in BOOK_DONE:
             break
@@ -994,7 +1032,9 @@ def read_book_page(client: SarvamAI, data: bytes, language_code: str) -> str:
         sleep(BOOK_POLL_SECONDS)
 
     results, _ = timed_call(
-        "Sarvam Vision", lambda: client.doc_ai.get_results(job.job_id)
+        "Sarvam Vision",
+        lambda: client.doc_ai.get_results(job.job_id),
+        is_paid=False,
     )
     blocks = [
         block
@@ -1142,3 +1182,26 @@ async def book_quiz(
     if content_type == "application/pdf":
         await run_in_threadpool(check_one_page, page)
     return await run_in_threadpool(make_book_quiz, page, grade, language_code)
+
+
+# The built React app, made by "npm run build". Keep this route last: it
+# answers every address that no route above has answered.
+CLIENT_DIST = (Path(__file__).parent.parent / "client" / "dist").resolve()
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def react_app(path: str) -> FileResponse:
+    if path == "api" or path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Not found.")
+    file = (CLIENT_DIST / path).resolve()
+    # The second check stops addresses like "../server/.env".
+    if path and file.is_relative_to(CLIENT_DIST) and file.is_file():
+        # Vite puts a new code in the name when a file changes.
+        is_named_by_vite = path.startswith("assets/")
+        cache = "public, max-age=31536000, immutable" if is_named_by_vite else "no-cache"
+        return FileResponse(file, headers={"Cache-Control": cache})
+    index = CLIENT_DIST / "index.html"
+    # A missing picture or script must be an error, not a page.
+    if path.startswith("assets/") or not index.is_file():
+        raise HTTPException(status_code=404, detail="Not found.")
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})
