@@ -222,7 +222,7 @@ export default function BookQuiz({
               <button
                 type="button"
                 disabled={!file}
-                onClick={readPage}
+                onClick={() => readPage()}
                 className="min-h-14 cursor-pointer rounded-full bg-primary px-8 font-semibold text-on-primary hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Read my page
