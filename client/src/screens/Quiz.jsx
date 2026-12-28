@@ -60,24 +60,24 @@ export default function Quiz({ grade, language, onHome }) {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-8 py-6">
-        <section className="winter-card flex flex-wrap items-center gap-6 rounded-2xl border border-snow-line bg-white/90 p-6 shadow-sm sm:flex-nowrap">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-8 py-6 max-sm:gap-4 max-sm:px-4 max-sm:py-4">
+        <section className="winter-card flex items-center gap-6 rounded-2xl border border-snow-line bg-white/90 p-6 max-sm:gap-4 max-sm:p-4 shadow-sm">
           <img
             src={chintuWaving}
             alt="Chintu the bear in winter clothes, waving"
-            className="h-32 w-32 shrink-0 rounded-2xl border-2 border-snow-line bg-winter-panel object-cover shadow-snow"
+            className="h-32 w-32 max-sm:h-20 max-sm:w-20 shrink-0 rounded-2xl border-2 border-snow-line bg-winter-panel object-cover shadow-snow"
           />
           <div className="flex flex-col gap-2">
-            <h2 className="font-display text-4xl font-bold text-primary">
+            <h2 className="font-display text-4xl max-sm:text-2xl font-bold text-primary">
               Aaj kya practice karna hai?
             </h2>
-            <p className="text-lg text-on-surface-variant">
+            <p className="text-lg max-sm:text-sm text-on-surface-variant">
               Apni speed se khelo. Har koshish pe effort stars milenge!
             </p>
           </div>
         </section>
 
-        <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:flex-1 lg:grid-cols-3">
+        <section className="grid grid-cols-1 gap-6 max-sm:gap-4 md:grid-cols-2 lg:flex-1 lg:grid-cols-3">
           <ModeCard
             title="Spell Bee"
             badge="10 words"

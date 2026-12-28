@@ -93,12 +93,12 @@ export default function TeamSetup({
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-6 px-8 py-6 lg:grid-cols-12">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-6 px-8 py-6 max-sm:gap-4 max-sm:px-4 max-sm:py-4 lg:grid-cols-12">
         <aside className="winter-card flex flex-col items-center gap-4 rounded-2xl border border-outline-variant bg-surface-lowest p-6 text-center lg:col-span-4">
           <img
             src={chintuWaving}
             alt="Chintu the bear in winter clothes, waving to the team"
-            className="h-44 w-44 rounded-2xl border-2 border-snow-line bg-winter-panel object-cover shadow-snow"
+            className="h-44 w-44 max-sm:h-24 max-sm:w-24 rounded-2xl border-2 border-snow-line bg-winter-panel object-cover shadow-snow"
           />
           <h2 className="font-display text-3xl font-bold text-primary">
             Chintu&rsquo;s Circle

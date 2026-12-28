@@ -153,7 +153,7 @@ export default function Home({
       )}
 
       <header className="relative border-b border-snow-line bg-white/90">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-8 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-8 py-3 max-sm:gap-2 max-sm:px-4">
           <div className="flex items-center gap-4">
             <img
               src={winterChintu}
@@ -169,7 +169,7 @@ export default function Home({
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4 max-sm:gap-2">
             <HistoryButton
               language={language}
               onClick={() => setIsHistoryOpen(true)}
@@ -224,33 +224,33 @@ export default function Home({
         id="home-section-panel"
         role="tabpanel"
         aria-labelledby={`${activeTab}-tab`}
-        className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-8 py-5"
+        className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-8 py-5 max-sm:gap-4 max-sm:px-4"
       >
         {activeTab === "about" && <AboutPanel />}
         {activeTab === "demo" && <DemoPanel />}
         {activeTab === "home" && (
           <>
-            <section className="relative grid grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl border-2 border-snow-line bg-white/90 p-5 pt-8 shadow-md lg:grid-cols-[auto_minmax(0,1fr)_20rem]">
+            <section className="relative grid grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl border-2 border-snow-line bg-white/90 p-5 pt-8 shadow-md max-sm:grid-cols-[6rem_minmax(0,1fr)] max-sm:gap-4 max-sm:p-4 max-sm:pt-8 lg:grid-cols-[auto_minmax(0,1fr)_20rem]">
               <FairyLights />
-              <div className="chintu-float h-44 w-44 justify-self-center overflow-hidden rounded-2xl border-2 border-snow-line shadow-md">
+              <div className="chintu-float h-44 w-44 max-sm:h-24 max-sm:w-24 justify-self-center overflow-hidden rounded-2xl border-2 border-snow-line shadow-md">
                 <img
                   src={winterChintu}
                   alt="Chintu the bear in a woolly cap and purple scarf, waving hello in the snow"
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-4 max-sm:gap-2">
                 <p className="self-start rounded-full border border-marigold bg-marigold-soft px-4 py-1 text-sm font-bold text-on-marigold-soft">
                   {getLine(language, "namaste", {})}
                 </p>
-                <h1 className="text-4xl leading-snug font-extrabold text-balance lg:text-2xl lg:leading-snug xl:text-3xl xl:leading-snug">
+                <h1 className="text-4xl leading-snug font-extrabold text-balance max-sm:text-xl max-sm:leading-snug lg:text-2xl lg:leading-snug xl:text-3xl xl:leading-snug">
                   {getLine(language, "tagline", {})}
                 </h1>
                 <p className="font-semibold text-on-surface-variant">
                   {getLine(language, "welcomeText", {})}
                 </p>
               </div>
-              <div>
+              <div className="max-sm:col-span-full">
                 <GradePicker
                   grade={grade}
                   onChange={onGradeChange}
@@ -259,7 +259,7 @@ export default function Home({
               </div>
             </section>
 
-            <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:flex-1">
+            <section className="grid grid-cols-1 gap-6 max-sm:gap-4 md:grid-cols-2 lg:flex-1">
               <WinterCard
                 look="ice"
                 image={winterStory}

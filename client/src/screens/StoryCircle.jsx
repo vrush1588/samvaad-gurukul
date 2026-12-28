@@ -741,7 +741,7 @@ export default function StoryCircle({
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 grid-rows-[auto_1fr] gap-5 px-8 py-5 lg:grid-cols-12 lg:grid-rows-1">
+      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 grid-rows-[auto_1fr] gap-5 px-8 py-5 max-sm:px-4 lg:grid-cols-12 lg:grid-rows-1">
         <section className="flex flex-col gap-4 lg:col-span-3">
           <div className="winter-card flex flex-col gap-4 rounded-2xl border border-snow-line bg-white/90 p-4 shadow-sm">
             {/* Keep the story's own scene, even if another topic is picked. */}

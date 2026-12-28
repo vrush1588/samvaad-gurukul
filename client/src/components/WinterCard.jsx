@@ -34,32 +34,32 @@ export default function WinterCard({
     <button
       type="button"
       onClick={onClick}
-      className={`winter-card group relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-2xl border-2 p-6 pt-11 text-left shadow-md transition duration-200 hover:-translate-y-1 hover:border-primary hover:shadow-xl active:translate-y-0 motion-reduce:transform-none ${LOOKS[look]}`}
+      className={`winter-card group relative flex cursor-pointer flex-col gap-3 overflow-hidden rounded-2xl border-2 p-6 pt-11 max-sm:grid max-sm:grid-cols-[8rem_minmax(0,1fr)] max-sm:gap-x-4 max-sm:gap-y-1 max-sm:p-4 max-sm:grid-rows-[repeat(3,auto)] max-sm:pt-9 text-left shadow-md transition duration-200 hover:-translate-y-1 hover:border-primary hover:shadow-xl active:translate-y-0 motion-reduce:transform-none ${LOOKS[look]}`}
     >
       <SnowCap />
       {/* The words below say everything, so the picture is decoration. */}
       <CardPicture image={image} />
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-3xl font-extrabold text-primary lg:text-2xl">
+        <span className="text-3xl font-extrabold text-primary max-sm:text-2xl lg:text-2xl">
           {title}
         </span>
         {badge && (
-          <span className="rounded-full border border-snow-line bg-white px-4 py-1 text-sm font-bold text-on-primary-container">
+          <span className="rounded-full border border-snow-line bg-white px-4 py-1 text-sm font-bold text-on-primary-container max-sm:px-3 max-sm:py-0 max-sm:text-xs">
             {badge}
           </span>
         )}
       </span>
       <span className="flex flex-col gap-1">
-        <span className="text-lg font-bold lg:text-base">{text}</span>
-        <span className="font-semibold text-on-surface-variant lg:text-sm">
+        <span className="text-lg font-bold max-sm:text-base max-sm:leading-snug lg:text-base">{text}</span>
+        <span className="font-semibold text-on-surface-variant max-sm:hidden lg:text-sm">
           {hint}
         </span>
       </span>
-      <span className="flex w-full items-center justify-between border-t border-snow-line pt-3 font-extrabold text-primary">
+      <span className="flex w-full items-center justify-between border-t border-snow-line pt-3 font-extrabold text-primary max-sm:pt-1">
         {action}
         <span
           aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center rounded-full bg-primary winter-arrow text-xl text-on-primary"
+          className="flex h-12 w-12 max-sm:h-9 max-sm:w-9 items-center justify-center rounded-full bg-primary winter-arrow text-xl text-on-primary"
         >
           →
         </span>
