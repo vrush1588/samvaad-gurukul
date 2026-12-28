@@ -160,7 +160,6 @@ export default function StoryCircle({
   const [teacherNote, setTeacherNote] = useState("");
   const player = useAudioPlayer();
   const recorder = useRecorder();
-  const autoStartRef = useRef(false);
   // The action happening now, so a teacher button can cancel it.
   const actionRef = useRef(null);
   // Chintu's last voice clip, for Repeat: { audioBase64, phaseAfter }.
@@ -222,10 +221,12 @@ export default function StoryCircle({
     return () => actionRef.current?.abort();
   }, []);
 
+  // The demo story starts by itself. In dev, StrictMode runs this effect twice.
+  // The timer lets the cleanup cancel the first run, so only one story starts.
   useEffect(() => {
-    if (!autoStart || autoStartRef.current) return;
-    autoStartRef.current = true;
-    void startStory();
+    if (!autoStart) return;
+    const timer = setTimeout(startStory, 0);
+    return () => clearTimeout(timer);
   }, [autoStart]);
 
   // Every finished story goes into the history on Home, without names.

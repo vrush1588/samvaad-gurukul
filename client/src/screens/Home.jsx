@@ -7,6 +7,7 @@ import Snowfall from "../components/Snowfall.jsx";
 import Snowflake from "../components/Snowflake.jsx";
 import SnowyHills from "../components/SnowyHills.jsx";
 import WinterCard from "../components/WinterCard.jsx";
+import AboutPanel from "../components/AboutPanel.jsx";
 import DemoPanel from "../components/DemoPanel.jsx";
 import { useOnline } from "../hooks/useOnline.js";
 import { LANGUAGES, getLine } from "../i18n/index.js";
@@ -136,9 +137,6 @@ export default function Home({
   onLanguageChange,
   onStoryCircle,
   onQuizZone,
-  onTryStory,
-  onTrySpellBee,
-  onTryBookQuiz,
 }) {
   const isOnline = useOnline();
   const [isSnowing, setIsSnowing] = useState(true);
@@ -190,6 +188,7 @@ export default function Home({
             {[
               { id: "home", label: "Home" },
               { id: "demo", label: "Demo" },
+              { id: "about", label: "About" },
             ].map(({ id, label }) => (
               <button
                 key={id}
@@ -226,13 +225,9 @@ export default function Home({
         aria-labelledby={`${activeTab}-tab`}
         className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-8 py-5"
       >
-        {activeTab === "demo" ? (
-          <DemoPanel
-            onTryStory={onTryStory}
-            onTrySpellBee={onTrySpellBee}
-            onTryBookQuiz={onTryBookQuiz}
-          />
-        ) : (
+        {activeTab === "about" && <AboutPanel />}
+        {activeTab === "demo" && <DemoPanel />}
+        {activeTab === "home" && (
           <>
             <section className="relative grid grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl border-2 border-snow-line bg-white/90 p-5 pt-8 shadow-md lg:grid-cols-[auto_minmax(0,1fr)_20rem]">
               <FairyLights />

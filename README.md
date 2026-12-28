@@ -55,12 +55,11 @@ Spell Bee and Olympiad Practice are in English.
 
 There is no timer and no leaderboard. Stars are for trying, not for being right.
 
-### Demo tab
+### Demo and About tabs
 
-The Home screen's Demo tab has a prefilled one-round Jungle story, Spell Bee,
-and a bundled sample lesson page for Book Page Quiz. Story and book-page demos
-use the same live Sarvam APIs as the regular activities; the sample page is
-sent to Document AI just like an uploaded page.
+The Home screen's Demo tab has a video of the app and shows how the Sarvam
+models work together. The About tab explains why the app was made, what each
+quiz is for, and what a gurukul is.
 
 ### For the teacher
 
