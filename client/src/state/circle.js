@@ -1,10 +1,10 @@
 export const ROUNDS = 2;
 
 // Code decides whose turn it is, never the AI. A "step" is one used turn.
-// After the two rounds, each child who passed gets one extra chance.
+// After all rounds, each child who passed gets one extra chance.
 // Returns null when every turn is used and the story can end.
-export function getTurn(step, childCount, passed) {
-  const roundTurns = ROUNDS * childCount;
+export function getTurn(step, childCount, passed, rounds = ROUNDS) {
+  const roundTurns = rounds * childCount;
   if (step < roundTurns) {
     return {
       childIndex: step % childCount,
@@ -14,7 +14,7 @@ export function getTurn(step, childCount, passed) {
   }
   const childIndex = passed[step - roundTurns];
   if (childIndex === undefined) return null;
-  return { childIndex, round: ROUNDS, isExtra: true };
+  return { childIndex, round: rounds, isExtra: true };
 }
 
 // Passing twice still gives only one extra chance, and so does passing on it.

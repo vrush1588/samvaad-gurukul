@@ -1,3 +1,4 @@
+import io
 import json
 from types import SimpleNamespace
 from unittest import TestCase
@@ -5,6 +6,7 @@ from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 from httpx import Response
+from pypdf import PdfWriter
 
 import main
 
@@ -120,15 +122,19 @@ class TurnEndpointTests(TestCase):
     def test_all_indian_language_options_have_server_configuration(self) -> None:
         expected_codes = {
             "hi-IN", "en-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN",
-            "pa-IN", "ta-IN", "te-IN",
+            "od-IN", "pa-IN", "ta-IN", "te-IN",
         }
         self.assertTrue(expected_codes.issubset(main.LANGUAGE_INSTRUCTIONS))
         for language_code in expected_codes:
             self.assertIn(language_code, main.TTS_VOICES)
             self.assertIn(language_code, main.SCRIPTS)
+            self.assertIn(language_code, main.OR_WORDS)
+            self.assertIn(language_code, main.EXTRA_CHANCE)
+            self.assertIn(language_code, main.TEACHER_WILL_HELP)
         for language_code, sample in {
             "bn-IN": "গল্প",
             "ml-IN": "കഥ",
+            "od-IN": "କାହାଣୀ",
             "te-IN": "కథ",
         }.items():
             self.assertTrue(main.is_in_script(sample, language_code))
@@ -173,6 +179,24 @@ class SpeakEndpointTests(TestCase):
             fake_client.text_to_speech.convert.call_args.kwargs["text"], "hello"
         )
         fake_client.chat.completions_v2.assert_not_called()
+
+    @patch("main.get_client")
+    def test_speaks_odia_with_bulbul_v3(self, get_client: Mock) -> None:
+        fake_client = get_client.return_value
+        fake_client.text_to_speech.convert.return_value = SimpleNamespace(
+            audios=["dGVzdA=="]
+        )
+
+        response = self.client.post(
+            "/api/speak",
+            json={"text": "ନମସ୍କାର", "language_code": "od-IN"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        tts_call = fake_client.text_to_speech.convert.call_args.kwargs
+        self.assertEqual(tts_call["model"], "bulbul:v3")
+        self.assertEqual(tts_call["speaker"], "ishita")
+        self.assertEqual(tts_call["language_code"], "od-IN")
 
     @patch("main.get_client")
     def test_rejects_bad_input_before_calling_sarvam(self, get_client: Mock) -> None:
@@ -257,6 +281,24 @@ class StoryTurnTests(TestCase):
         self.assertIn("Grade: LKG", messages[1]["content"])
 
     @patch("main.get_client")
+    def test_story_prompt_uses_the_selected_round_count(
+        self, get_client: Mock
+    ) -> None:
+        response = self.post_turn(
+            get_client,
+            fields(),
+            total_rounds=1,
+            next_round=1,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        messages = self.sarvam.chat.completions_v2.call_args_list[1].kwargs[
+            "messages"
+        ]
+        self.assertIn("This turn is in round 1 of 1", messages[1]["content"])
+        self.assertIn("Your question is for: round 1 of 1", messages[1]["content"])
+
+    @patch("main.get_client")
     def test_unknown_stickers_are_dropped(self, get_client: Mock) -> None:
         for sticker in ("dragon", "none", "", None, 7):
             response = self.post_turn(get_client, fields(sticker=sticker))
@@ -319,6 +361,7 @@ class StoryTurnTests(TestCase):
             {"grade": 9},
             {"history": [turn] * 13},
             {"round": 3},
+            {"total_rounds": 1, "next_round": 2},
             {"opening": ""},
             {"next_name": None},
             {"next_round": None},
@@ -655,3 +698,182 @@ class StartTests(TestCase):
                 self.post_start(get_client, **changes).status_code, 422, changes
             )
         get_client.assert_not_called()
+
+
+PAGE = (
+    "Bees live in a hive. A bee has six legs. Bees make honey from nectar. "
+    "The queen bee lays all the eggs. Bees dance to show where flowers are."
+)
+JPG = b"\xff\xd8\xff rest of the photo"
+
+
+def make_pdf(page_count: int) -> bytes:
+    writer = PdfWriter()
+    for _ in range(page_count):
+        writer.add_blank_page(width=200, height=200)
+    data = io.BytesIO()
+    writer.write(data)
+    return data.getvalue()
+
+
+def book_question(question: str, answer: str, evidence: str, *others: str) -> dict:
+    return {
+        "question": question,
+        "answer": answer,
+        "evidence": evidence,
+        "others": list(others) or ["wrong one", "wrong two", "wrong three"],
+    }
+
+
+GOOD_QUESTIONS = [
+    book_question("Where do bees live?", "hive", "Bees live in a hive."),
+    book_question("How many legs?", "six", "A bee has six legs."),
+    book_question("What do bees make?", "honey", "Bees make honey from nectar."),
+]
+
+
+class BookQuizTests(TestCase):
+    def post_page(
+        self,
+        get_client: Mock,
+        data: bytes = JPG,
+        page: str = PAGE,
+        status: str = "completed",
+        questions: list | None = None,
+        suitable: bool = True,
+        **query: object,
+    ) -> Response:
+        self.sarvam = get_client.return_value
+        self.sarvam.doc_ai.parse.return_value = SimpleNamespace(job_id="job-1")
+        self.sarvam.doc_ai.get_status.return_value = SimpleNamespace(status=status)
+        blocks = [
+            SimpleNamespace(text="Page 7", layout_tag="footer", reading_order=3),
+            SimpleNamespace(text=page[40:], layout_tag="paragraph", reading_order=2),
+            SimpleNamespace(text=page[:40], layout_tag="paragraph", reading_order=1),
+        ]
+        self.sarvam.doc_ai.get_results.return_value = SimpleNamespace(
+            documents=[SimpleNamespace(pages=[SimpleNamespace(blocks=blocks)])]
+        )
+        summary = {"is_suitable": suitable, "summary": "Bees live together. They work."}
+        quiz = {"questions": GOOD_QUESTIONS if questions is None else questions}
+        self.sarvam.chat.completions_v2.side_effect = [
+            SimpleNamespace(
+                choices=[
+                    SimpleNamespace(message=SimpleNamespace(content=json.dumps(reply)))
+                ]
+            )
+            for reply in (summary, *[quiz] * main.CHAT_ATTEMPTS)
+        ]
+        params = {"grade": 3, "language_code": "en-IN"} | query
+        return TestClient(main.app).post("/api/book-quiz", params=params, content=data)
+
+    @patch("main.get_client")
+    def test_reads_a_page_and_returns_a_checked_quiz(self, get_client: Mock) -> None:
+        for data, name, kind in (
+            (JPG, "page.jpg", "image/jpeg"),
+            (make_pdf(1), "page.pdf", "application/pdf"),
+        ):
+            get_client.reset_mock()
+            response = self.post_page(get_client, data)
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(
+                response.json(),
+                {
+                    "summary": "Bees live together. They work.",
+                    "questions": GOOD_QUESTIONS,
+                },
+            )
+            sent = self.sarvam.doc_ai.parse.call_args.kwargs
+            self.assertEqual(sent["file"], [(name, data, kind)])
+            self.assertEqual(sent["language"], "en-IN")
+            message = self.sarvam.chat.completions_v2.call_args.kwargs["messages"][1]
+            self.assertIn("Bees live in a hive.", message["content"])
+            self.assertNotIn("Page 7", message["content"])
+
+    @patch("main.get_client")
+    def test_accepts_lkg(self, get_client: Mock) -> None:
+        self.assertEqual(self.post_page(get_client, grade="LKG").status_code, 200)
+
+    @patch("main.get_client")
+    def test_bad_files_never_reach_sarvam(self, get_client: Mock) -> None:
+        for data, status, code in (
+            (b"", 415, "wrong-type"),
+            (b"GIF89a", 415, "wrong-type"),
+            (JPG + b"x" * main.MAX_BOOK_BYTES, 413, "too-big"),
+            (make_pdf(2), 422, "too-many-pages"),
+            (b"%PDF-1.4 broken", 422, "unreadable"),
+        ):
+            response = self.post_page(get_client, data)
+            self.assertEqual(response.status_code, status, code)
+            self.assertEqual(response.json()["detail"], code)
+        self.assertEqual(self.post_page(get_client, grade=9).status_code, 422)
+        self.assertEqual(
+            self.post_page(get_client, language_code="xx-XX").status_code, 422
+        )
+        get_client.assert_not_called()
+
+    @patch("main.get_client")
+    def test_unreadable_pages_do_not_reach_the_chat(self, get_client: Mock) -> None:
+        for changes in ({"page": "Hi."}, {"status": "failed"}, {"status": "rejected"}):
+            response = self.post_page(get_client, **changes)
+            self.assertEqual(response.json()["detail"], "unreadable", changes)
+            self.sarvam.chat.completions_v2.assert_not_called()
+
+    @patch("main.sleep")
+    @patch("main.get_client")
+    def test_waits_for_the_page(self, get_client: Mock, sleep: Mock) -> None:
+        sleep.side_effect = lambda _: setattr(
+            get_client.return_value.doc_ai.get_status.return_value,
+            "status",
+            "completed",
+        )
+        self.assertEqual(self.post_page(get_client, status="running").status_code, 200)
+        sleep.assert_called_once_with(main.BOOK_POLL_SECONDS)
+
+    @patch("main.BOOK_READ_SECONDS", 0)
+    @patch("main.get_client")
+    def test_gives_up_on_a_slow_page(self, get_client: Mock) -> None:
+        response = self.post_page(get_client, status="running")
+        self.assertEqual(response.status_code, 504)
+        self.assertEqual(response.json()["detail"], "too-slow")
+
+    @patch("main.get_client")
+    def test_refuses_a_page_not_fit_for_children(self, get_client: Mock) -> None:
+        response = self.post_page(get_client, suitable=False)
+        self.assertEqual(response.json()["detail"], "not-suitable")
+
+    @patch("main.get_client")
+    def test_drops_questions_the_page_does_not_support(self, get_client: Mock) -> None:
+        legs = "A bee has six legs."
+        bad = [
+            book_question("How many wings?", "four", "A bee has four wings."),
+            book_question("How many legs has it?", "eight", legs),
+            book_question("What has legs?", "bee", legs, "six", "ant", "fly"),
+            book_question("How many legs now?", "six", legs, "two", "two", "nine"),
+            book_question("Has it six legs?", "six", legs),
+            book_question("How many legs?", "six", legs),
+        ]
+        response = self.post_page(get_client, questions=GOOD_QUESTIONS + bad)
+        self.assertEqual(response.json()["questions"], GOOD_QUESTIONS)
+
+    @patch("main.get_client")
+    def test_too_few_good_questions_is_an_error_without_page_words(
+        self, get_client: Mock
+    ) -> None:
+        response = self.post_page(get_client, questions=GOOD_QUESTIONS[:2])
+        self.assertEqual(response.status_code, 502)
+        self.assertNotIn("hive", response.text)
+        self.assertEqual(
+            self.sarvam.chat.completions_v2.call_count, main.CHAT_ATTEMPTS + 1
+        )
+
+    def test_reads_tables_and_hindi(self) -> None:
+        self.assertEqual(
+            main.clean_book_text("<table><tr><td>a &amp; b</td></tr></table> ## c"),
+            "a & b c",
+        )
+        page = "मधुमक्खी के छह पैर होते हैं। वह शहद बनाती है।"
+        good = book_question(
+            "मधुमक्खी के कितने पैर होते हैं?", "छह", "मधुमक्खी के छह पैर होते हैं।", "दो", "चार", "आठ"
+        )
+        self.assertTrue(main.is_good_book_question(good, page))

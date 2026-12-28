@@ -50,6 +50,7 @@ export async function sendTurn({
   grade,
   history,
   round,
+  rounds,
   nextTurn,
   signal,
 }) {
@@ -61,6 +62,7 @@ export async function sendTurn({
     stickers,
     history,
     round,
+    total_rounds: rounds ?? 2,
     // nextTurn is null on the last turn: { name, round, isExtra }
     is_last_turn: nextTurn === null,
     next_name: nextTurn?.name,
@@ -90,4 +92,19 @@ export function fetchEnding({ language, grade, opening, history, signal }) {
     { grade, opening: opening.sentence, history },
     signal,
   );
+}
+
+// Reads one book page. Returns { summary, questions }. The error's message is
+// the server's short code, such as "unreadable".
+export async function fetchBookQuiz({ file, grade, language, signal }) {
+  const query = new URLSearchParams({ grade, language_code: language });
+  const response = await fetch(`/api/book-quiz?${query}`, {
+    method: "POST",
+    headers: { "Content-Type": file.type || "application/octet-stream" },
+    body: file,
+    signal,
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(String(result.detail ?? response.status));
+  return result;
 }

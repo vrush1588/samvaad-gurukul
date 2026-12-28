@@ -24,6 +24,7 @@ function getSpokenWord(word) {
 export default function SpellBee({
   grade,
   language,
+  backLabel,
   onBack,
   onPlayAgain,
   onHome,
@@ -122,6 +123,7 @@ export default function SpellBee({
         subtitle={`${formatGrade(grade, "Grade")} · The word is hidden until you check`}
         index={quiz.index}
         count={round.length}
+        backLabel={backLabel}
         onBack={onBack}
       />
 

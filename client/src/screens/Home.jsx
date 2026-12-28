@@ -7,6 +7,7 @@ import Snowfall from "../components/Snowfall.jsx";
 import Snowflake from "../components/Snowflake.jsx";
 import SnowyHills from "../components/SnowyHills.jsx";
 import WinterCard from "../components/WinterCard.jsx";
+import DemoPanel from "../components/DemoPanel.jsx";
 import { useOnline } from "../hooks/useOnline.js";
 import { LANGUAGES, getLine } from "../i18n/index.js";
 import { GRADE_OPTIONS } from "../state/grade.js";
@@ -135,10 +136,14 @@ export default function Home({
   onLanguageChange,
   onStoryCircle,
   onQuizZone,
+  onTryStory,
+  onTrySpellBee,
+  onTryBookQuiz,
 }) {
   const isOnline = useOnline();
   const [isSnowing, setIsSnowing] = useState(true);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("home");
 
   return (
     <div className="winter-sky flex min-h-screen flex-col font-winter">
@@ -177,6 +182,33 @@ export default function Home({
             />
             <LanguagePicker language={language} onChange={onLanguageChange} />
           </div>
+          <div
+            role="tablist"
+            aria-label="Home sections"
+            className="flex rounded-full border-2 border-snow-line bg-white p-1"
+          >
+            {[
+              { id: "home", label: "Home" },
+              { id: "demo", label: "Demo" },
+            ].map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`${id}-tab`}
+                aria-controls="home-section-panel"
+                aria-selected={activeTab === id}
+                onClick={() => setActiveTab(id)}
+                className={`min-h-10 rounded-full px-5 font-bold ${
+                  activeTab === id
+                    ? "bg-primary text-on-primary"
+                    : "text-primary hover:bg-primary-container"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -188,58 +220,72 @@ export default function Home({
         )}
       </div>
 
-      <main className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-8 py-5">
-        <section className="relative grid grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl border-2 border-snow-line bg-white/90 p-5 pt-8 shadow-md lg:grid-cols-12">
-          <FairyLights />
-          <div className="chintu-float h-44 w-44 justify-self-center overflow-hidden rounded-2xl border-2 border-snow-line shadow-md lg:col-span-3">
-            <img
-              src={winterChintu}
-              alt="Chintu the bear in a woolly cap and purple scarf, waving hello in the snow"
-              className="h-full w-full object-cover"
-            />
-          </div>
-          <div className="flex flex-col gap-2 lg:col-span-5">
-            <p className="self-start rounded-full border border-marigold bg-marigold-soft px-4 py-1 text-sm font-bold text-on-marigold-soft">
-              {getLine(language, "namaste", {})}
-            </p>
-            <h1 className="text-4xl font-extrabold text-balance">
-              {getLine(language, "tagline", {})}
-            </h1>
-            <p className="font-semibold text-on-surface-variant">
-              {getLine(language, "welcomeText", {})}
-            </p>
-          </div>
-          <div className="lg:col-span-4">
-            <GradePicker
-              grade={grade}
-              onChange={onGradeChange}
-              language={language}
-            />
-          </div>
-        </section>
+      <main
+        id="home-section-panel"
+        role="tabpanel"
+        aria-labelledby={`${activeTab}-tab`}
+        className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-8 py-5"
+      >
+        {activeTab === "demo" ? (
+          <DemoPanel
+            onTryStory={onTryStory}
+            onTrySpellBee={onTrySpellBee}
+            onTryBookQuiz={onTryBookQuiz}
+          />
+        ) : (
+          <>
+            <section className="relative grid grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl border-2 border-snow-line bg-white/90 p-5 pt-8 shadow-md lg:grid-cols-[auto_minmax(0,1fr)_20rem]">
+              <FairyLights />
+              <div className="chintu-float h-44 w-44 justify-self-center overflow-hidden rounded-2xl border-2 border-snow-line shadow-md">
+                <img
+                  src={winterChintu}
+                  alt="Chintu the bear in a woolly cap and purple scarf, waving hello in the snow"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="flex flex-col gap-4">
+                <p className="self-start rounded-full border border-marigold bg-marigold-soft px-4 py-1 text-sm font-bold text-on-marigold-soft">
+                  {getLine(language, "namaste", {})}
+                </p>
+                <h1 className="text-4xl leading-snug font-extrabold text-balance lg:text-2xl lg:leading-snug xl:text-3xl xl:leading-snug">
+                  {getLine(language, "tagline", {})}
+                </h1>
+                <p className="font-semibold text-on-surface-variant">
+                  {getLine(language, "welcomeText", {})}
+                </p>
+              </div>
+              <div>
+                <GradePicker
+                  grade={grade}
+                  onChange={onGradeChange}
+                  language={language}
+                />
+              </div>
+            </section>
 
-        <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:flex-1">
-          <WinterCard
-            look="ice"
-            image={winterStory}
-            title={getLine(language, "storyCircle", {})}
-            badge={getLine(language, "groupBadge", {})}
-            text={getLine(language, "storyText", {})}
-            hint={getLine(language, "storyHint", {})}
-            action={getLine(language, "teamSetup", {})}
-            onClick={onStoryCircle}
-          />
-          <WinterCard
-            look="glow"
-            image={winterQuiz}
-            title={getLine(language, "quizZone", {})}
-            badge={getLine(language, "soloBadge", {})}
-            text={getLine(language, "quizText", {})}
-            hint={getLine(language, "quizHint", {})}
-            action={getLine(language, "chooseMode", {})}
-            onClick={onQuizZone}
-          />
-        </section>
+            <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:flex-1">
+              <WinterCard
+                look="ice"
+                image={winterStory}
+                title={getLine(language, "storyCircle", {})}
+                badge={getLine(language, "groupBadge", {})}
+                text={getLine(language, "storyText", {})}
+                hint={getLine(language, "storyHint", {})}
+                action={getLine(language, "teamSetup", {})}
+                onClick={onStoryCircle}
+              />
+              <WinterCard
+                look="glow"
+                image={winterQuiz}
+                title={getLine(language, "quizZone", {})}
+                text={getLine(language, "quizText", {})}
+                hint={getLine(language, "quizHint", {})}
+                action={getLine(language, "chooseMode", {})}
+                onClick={onQuizZone}
+              />
+            </section>
+          </>
+        )}
       </main>
     </div>
   );

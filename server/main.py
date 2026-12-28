@@ -1,5 +1,7 @@
 import base64
 import binascii
+import html
+import io
 import json
 import os
 import random
@@ -7,12 +9,13 @@ import re
 from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
-from time import perf_counter
+from time import monotonic, perf_counter, sleep
 from typing import Annotated, Any, Literal, TypeVar
 
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query, Request
+from pypdf import PdfReader
 from pydantic import BaseModel, Field, StringConstraints, ValidationError, model_validator
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
@@ -30,6 +33,7 @@ LANGUAGE_INSTRUCTIONS = {
     "kn-IN": "Kannada, written in Kannada script",
     "ml-IN": "Malayalam, written in Malayalam script",
     "mr-IN": "Marathi, written in Devanagari",
+    "od-IN": "Odia, written in the Odia script",
     "pa-IN": "Punjabi, written in Gurmukhi script",
     "ta-IN": "Tamil, written in Tamil script",
     "te-IN": "Telugu, written in Telugu script",
@@ -65,6 +69,8 @@ STORY_PROMPT = read_prompt("story_circle.txt")
 ENDING_PROMPT = read_prompt("story_ending.txt")
 OPENING_PROMPT = read_prompt("story_opening.txt")
 IDEAS_PROMPT = read_prompt("story_ideas.txt")
+BOOK_SUMMARY_PROMPT = read_prompt("book_summary.txt")
+BOOK_QUIZ_PROMPT = read_prompt("book_quiz.txt")
 STICKER_PROMPT = read_prompt("sticker_rule.txt")
 # Only for prompts that include something a child has just said.
 ALERT_PROMPT = read_prompt("story_alert.txt")
@@ -83,6 +89,7 @@ OR_WORDS = {
     "kn-IN": "ಅಥವಾ",
     "ml-IN": "അല്ലെങ്കിൽ",
     "mr-IN": "किंवा",
+    "od-IN": "କିମ୍ବା",
     "pa-IN": "ਜਾਂ",
     "ta-IN": "அல்லது",
     "te-IN": "లేదా",
@@ -140,6 +147,7 @@ SCRIPTS = {
     "bn-IN": r"[\u0980-\u09ff]",
     "gu-IN": r"[\u0a80-\u0aff]",
     "mr-IN": r"[\u0900-\u097f]",
+    "od-IN": r"[\u0b00-\u0b7f]",
     "pa-IN": r"[\u0a00-\u0a7f]",
     "ta-IN": r"[\u0b80-\u0bff]",
     "kn-IN": r"[\u0c80-\u0cff]",
@@ -155,6 +163,7 @@ EXTRA_CHANCE = {
     "kn-IN": "{name}, ಕಥೆಗೆ ಏನಾದರೂ ಸೇರಿಸಲು ಇಷ್ಟವಿದೆಯೇ? ಇಲ್ಲದಿದ್ದರೂ ಪರವಾಗಿಲ್ಲ.",
     "ml-IN": "{name}, കഥയിൽ എന്തെങ്കിലും ചേർക്കണോ? വേണ്ടെങ്കിലും കുഴപ്പമില്ല.",
     "mr-IN": "{name}, तुला गोष्टीत काही जोडायचं आहे का? नसेल तरी चालेल.",
+    "od-IN": "{name}, ତୁମେ କାହାଣୀରେ କିଛି ଯୋଡ଼ିବାକୁ ଚାହୁଁଛ କି? ନ ଚାହିଁଲେ ମଧ୍ୟ ଠିକ୍ ଅଛି।",
     "te-IN": "{name}, కథలో ఏదైనా చేర్చాలనుకుంటున్నావా? వద్దనుకున్నా పర్వాలేదు.",
 }
 for _language_code in LANGUAGE_INSTRUCTIONS:
@@ -170,6 +179,7 @@ TEACHER_WILL_HELP = {
     "kn-IN": "ನನಗೆ ಹೇಳಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದ. ಟೀಚರ್ ನಿನಗೆ ಸಹಾಯ ಮಾಡುತ್ತಾರೆ.",
     "ml-IN": "എന്നോട് പറഞ്ഞതിന് നന്ദി. ടീച്ചർ നിന്നെ സഹായിക്കും.",
     "mr-IN": "मला सांगितल्याबद्दल धन्यवाद. टीचर तुला मदत करतील.",
+    "od-IN": "ମୋତେ କହିଥିବାରୁ ଧନ୍ୟବାଦ। ଶିକ୍ଷକ ତୁମକୁ ସାହାଯ୍ୟ କରିବେ।",
     "te-IN": "నాకు చెప్పినందుకు ధన్యవాదాలు. మీ టీచర్ మీకు సహాయం చేస్తారు.",
 }
 for _language_code in LANGUAGE_INSTRUCTIONS:
@@ -202,6 +212,7 @@ class StoryContext(BaseModel):
     stickers: list[str] = Field(default=[], max_length=20)
     grade: GradeLevel
     history: list[StoryTurn] = Field(max_length=MAX_STORY_TURNS)
+    total_rounds: int = Field(default=TOTAL_ROUNDS, ge=1, le=TOTAL_ROUNDS)
     round: int = Field(ge=1, le=TOTAL_ROUNDS)
     is_last_turn: bool
     # Who the question is for. Empty on the last turn, when nobody is next.
@@ -211,6 +222,10 @@ class StoryContext(BaseModel):
 
     @model_validator(mode="after")
     def someone_is_next_unless_last(self) -> "StoryContext":
+        if self.round > self.total_rounds:
+            raise ValueError("round must be within total_rounds")
+        if self.next_round is not None and self.next_round > self.total_rounds:
+            raise ValueError("next_round must be within total_rounds")
         if not self.is_last_turn and (not self.next_name or not self.next_round):
             raise ValueError("next_name and next_round are needed")
         return self
@@ -343,6 +358,7 @@ def ask_chat_for_fields(
     language_code: str,
     fields: dict[str, dict[str, Any]],
     is_good: Callable[[dict[str, Any]], bool],
+    max_tokens: int = 300,
     **options: Any,
 ) -> tuple[dict[str, Any], float]:
     """Asks for separate named fields, and tries again if they are not usable."""
@@ -359,7 +375,7 @@ def ask_chat_for_fields(
             prompts,
             user_message,
             language_code,
-            300,
+            max_tokens,
             response_format={
                 "type": "json_schema",
                 "json_schema": {"name": "reply", "strict": True, "schema": schema},
@@ -538,9 +554,9 @@ def build_story_message(story: StoryContext, transcript: str) -> str:
     earlier = "\n".join(f"- {turn.text}" for turn in story.history)
     return (
         f"Grade: {story.grade}\n"
-        f"This turn is in round {story.round} of {TOTAL_ROUNDS}. "
+        f"This turn is in round {story.round} of {story.total_rounds}. "
         f"Is it the last turn: no.\n"
-        f"Your question is for: round {story.next_round} of {TOTAL_ROUNDS}.\n\n"
+        f"Your question is for: round {story.next_round} of {story.total_rounds}.\n\n"
         f"Chintu's opening: {story.opening} {story.opening_question}\n\n"
         f"Story so far:\n{earlier or '(nothing yet, this is the first turn)'}\n\n"
         f"The current child just said: {transcript}"
@@ -910,3 +926,219 @@ async def turn(
         raise HTTPException(status_code=400, detail="The recording is empty.")
 
     return await run_in_threadpool(process_turn, audio, content_type, language_code)
+
+
+# Book Page Quiz: Sarvam Vision reads one page, then the AI writes a summary
+# and questions about it. Nothing here is saved or logged.
+MAX_BOOK_BYTES = 10 * 1024 * 1024
+BOOK_READ_SECONDS = 60
+BOOK_POLL_SECONDS = 2
+MIN_BOOK_TEXT = 80
+MAX_BOOK_TEXT = 6_000
+MIN_BOOK_QUESTIONS = 3
+MAX_BOOK_QUESTIONS = 5
+BOOK_DONE = ("completed", "partially_completed")
+BOOK_FAILED = ("failed", "rejected")
+BOOK_SKIPPED_TAGS = ("header", "footer", "page-header", "page-footer", "page-number")
+
+
+def book_problem(status: int, code: str) -> HTTPException:
+    """The screen turns the code into a kind message."""
+    return HTTPException(status_code=status, detail=code)
+
+
+def get_book_type(data: bytes) -> tuple[str, str]:
+    """Goes by the file's own first bytes, not by its name."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "page.jpg", "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "page.png", "image/png"
+    if data.startswith(b"%PDF-"):
+        return "page.pdf", "application/pdf"
+    raise book_problem(415, "wrong-type")
+
+
+def check_one_page(data: bytes) -> None:
+    """Every page costs money, so a longer PDF is refused before it is sent."""
+    try:
+        page_count = len(PdfReader(io.BytesIO(data)).pages)
+    except Exception as error:  # Broken and locked PDFs fail in many ways.
+        raise book_problem(422, "unreadable") from error
+    if page_count != 1:
+        raise book_problem(422, "too-many-pages" if page_count else "unreadable")
+
+
+def read_book_page(client: SarvamAI, data: bytes, language_code: str) -> str:
+    name, content_type = get_book_type(data)
+    job, _ = timed_call(
+        "Sarvam Vision",
+        lambda: client.doc_ai.parse(
+            file=[(name, data, content_type)],
+            language=language_code,
+            output_format="md",
+            content_type="printed",
+            auto_orient=True,
+        ),
+    )
+    give_up_at = monotonic() + BOOK_READ_SECONDS
+    while True:
+        job_status, _ = timed_call(
+            "Sarvam Vision", lambda: client.doc_ai.get_status(job.job_id)
+        )
+        if job_status.status in BOOK_DONE:
+            break
+        if job_status.status in BOOK_FAILED:
+            raise book_problem(422, "unreadable")
+        if monotonic() >= give_up_at:
+            raise book_problem(504, "too-slow")
+        sleep(BOOK_POLL_SECONDS)
+
+    results, _ = timed_call(
+        "Sarvam Vision", lambda: client.doc_ai.get_results(job.job_id)
+    )
+    blocks = [
+        block
+        for document in results.documents or []
+        for page in document.pages or []
+        for block in sorted(page.blocks or [], key=lambda b: b.reading_order or 0)
+    ]
+    text = "\n".join(
+        clean_book_text(block.text or "")
+        for block in blocks
+        if block.layout_tag not in BOOK_SKIPPED_TAGS
+    ).strip()
+    if len(text) < MIN_BOOK_TEXT:
+        raise book_problem(422, "unreadable")
+    return text[:MAX_BOOK_TEXT]
+
+
+def clean_book_text(text: str) -> str:
+    """Tables come back as HTML, and headings may have Markdown marks."""
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text))
+    return " ".join(re.sub(r"[*#`]+", " ", text).split())
+
+
+def simplify(text: object) -> str:
+    """For comparing only: small letters, single spaces, no end marks."""
+    if not isinstance(text, str):
+        return ""
+    return " ".join(text.split()).casefold().strip(" .!?।,;:\"'“”‘’")
+
+
+def is_good_book_question(item: object, page_text: str) -> bool:
+    """The AI writes the answer, so the code makes sure the page says it."""
+    if not isinstance(item, dict) or not isinstance(item.get("others"), list):
+        return False
+    evidence, answer = simplify(item.get("evidence")), simplify(item.get("answer"))
+    question = item.get("question")
+    others = [simplify(other) for other in item["others"]]
+    options = [answer, *others]
+    return (
+        isinstance(question, str)
+        and 0 < len(question.strip()) <= 250
+        and len(others) == 3
+        and all(options)
+        and all(len(option) <= 80 for option in options)
+        and len(set(options)) == 4
+        and evidence in simplify(page_text)
+        and answer in evidence
+        and answer != evidence
+        and not any(other in evidence for other in others)
+        and answer not in simplify(question)
+    )
+
+
+def get_good_book_questions(items: object, page_text: str) -> list[dict[str, Any]]:
+    good: dict[str, dict[str, Any]] = {}
+    for item in items if isinstance(items, list) else []:
+        if is_good_book_question(item, page_text):
+            # The same question twice is kept once.
+            good.setdefault(
+                simplify(item["question"]),
+                {
+                    "question": item["question"].strip(),
+                    "answer": item["answer"].strip(),
+                    "others": [other.strip() for other in item["others"]],
+                    "evidence": item["evidence"].strip(),
+                },
+            )
+    return list(good.values())[:MAX_BOOK_QUESTIONS]
+
+
+def write_book_quiz(
+    client: SarvamAI, grade: GradeLevel, page_text: str, language_code: str
+) -> dict[str, Any]:
+    message = f"Grade: {grade}\n\nThe page:\n{page_text}"
+    about, _ = ask_chat_for_fields(
+        client,
+        [BOOK_SUMMARY_PROMPT],
+        message,
+        language_code,
+        {"is_suitable": {"type": "boolean"}, "summary": {"type": "string"}},
+        lambda answer: answer["is_suitable"] is False
+        or (
+            isinstance(answer["summary"], str)
+            # The voice reads at most 500 characters at a time.
+            and 20 <= len(answer["summary"].strip()) <= 450
+        ),
+        max_tokens=600,
+    )
+    if about["is_suitable"] is not True:
+        raise book_problem(422, "not-suitable")
+
+    text_field = {"type": "string"}
+    question_fields = {
+        "evidence": text_field,
+        "question": text_field,
+        "answer": text_field,
+        "others": {"type": "array", "items": text_field},
+    }
+    quiz, _ = ask_chat_for_fields(
+        client,
+        [BOOK_QUIZ_PROMPT],
+        message,
+        language_code,
+        {
+            "questions": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": question_fields,
+                    "required": list(question_fields),
+                    "additionalProperties": False,
+                },
+            }
+        },
+        lambda answer: len(get_good_book_questions(answer["questions"], page_text))
+        >= MIN_BOOK_QUESTIONS,
+        max_tokens=3_000,
+    )
+    return {
+        "summary": about["summary"].strip(),
+        "questions": get_good_book_questions(quiz["questions"], page_text),
+    }
+
+
+def make_book_quiz(data: bytes, grade: GradeLevel, language_code: str) -> dict[str, Any]:
+    client = get_client()
+    page_text = read_book_page(client, data, language_code)
+    return write_book_quiz(client, grade, page_text, language_code)
+
+
+# The body is the photo or PDF itself.
+@app.post("/api/book-quiz")
+async def book_quiz(
+    request: Request, grade: GradeLevel = Query(...), language_code: str = Query(...)
+) -> dict[str, Any]:
+    if language_code not in LANGUAGE_INSTRUCTIONS:
+        raise HTTPException(status_code=422, detail="Unsupported language.")
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > MAX_BOOK_BYTES:
+            raise book_problem(413, "too-big")
+    page = bytes(data)
+    _, content_type = get_book_type(page)
+    if content_type == "application/pdf":
+        await run_in_threadpool(check_one_page, page)
+    return await run_in_threadpool(make_book_quiz, page, grade, language_code)

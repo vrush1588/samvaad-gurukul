@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1400" viewBox="0 0 1000 1400">
+  <rect width="1000" height="1400" fill="#fffdf6"/>
+  <rect x="48" y="48" width="904" height="1304" rx="28" fill="none" stroke="#4b2e83" stroke-width="8"/>
+  <text x="100" y="180" fill="#4b2e83" font-family="Georgia, serif" font-size="62" font-weight="bold">The Little Seed</text>
+  <path d="M100 220h800" stroke="#e89b0d" stroke-width="8"/>
+  <text x="100" y="330" fill="#222" font-family="Arial, sans-serif" font-size="38">
+    <tspan x="100" dy="0">A tiny seed fell into soft soil.</tspan>
+    <tspan x="100" dy="72">Rain watered it and sunshine warmed it.</tspan>
+    <tspan x="100" dy="72">A green shoot pushed up through the earth.</tspan>
+    <tspan x="100" dy="72">It grew leaves and became a tall sunflower.</tspan>
+    <tspan x="100" dy="72">Bees visited its bright yellow flowers.</tspan>
+    <tspan x="100" dy="72">The sunflower made new seeds for the next season.</tspan>
+  </text>
+  <circle cx="500" cy="1010" r="95" fill="#fbbf24"/>
+  <path d="M500 1105v150m0-90-88-72m88 112 90-78" fill="none" stroke="#287a47" stroke-width="28" stroke-linecap="round"/>
+  <path d="M495 1215c-90-80-125-30-120 12 35 38 86 31 120-12Zm10-25c87-82 126-37 124 8-34 40-87 35-124-8Z" fill="#64a65d"/>
+  <text x="100" y="1300" fill="#685f73" font-family="Arial, sans-serif" font-size="28">A sample reading page for Book Page Quiz</text>
+</svg>

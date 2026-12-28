@@ -1,6 +1,8 @@
 import questions from "../data/quiz-questions.json";
 import words from "../data/spelling-words.json";
 
+const ROUND_SIZE = 10;
+
 // Returns a mixed-up copy. The original list is not changed.
 function shuffle(list) {
   const copy = [...list];
@@ -11,17 +13,19 @@ function shuffle(list) {
   return copy;
 }
 
-// A new round: this grade's questions, with questions and options mixed up.
+// A new round: ten random questions for this grade, with options mixed up.
 export function makeOlympiadRound(grade) {
   const gradeQuestions = questions[String(grade)] ?? [];
-  return shuffle(gradeQuestions).map(({ question, answer, others }) => ({
-    question,
-    answer,
-    options: shuffle([answer, ...others]),
-  }));
+  return shuffle(gradeQuestions)
+    .slice(0, ROUND_SIZE)
+    .map(({ question, answer, others }) => ({
+      question,
+      answer,
+      options: shuffle([answer, ...others]),
+    }));
 }
 
-// A new Spell Bee round: this grade's words, mixed up.
+// A new Spell Bee round: ten random words from this grade's bank.
 export function makeSpellingRound(grade) {
-  return shuffle(words[String(grade)] ?? []);
+  return shuffle(words[String(grade)] ?? []).slice(0, ROUND_SIZE);
 }

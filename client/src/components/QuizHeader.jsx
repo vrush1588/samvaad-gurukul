@@ -1,6 +1,13 @@
 import ActionButton from "./ActionButton.jsx";
 
-export default function QuizHeader({ title, subtitle, index, count, onBack }) {
+export default function QuizHeader({
+  title,
+  subtitle,
+  index,
+  count,
+  backLabel = "Back to Quiz Zone",
+  onBack,
+}) {
   return (
     <header className="border-b border-snow-line bg-white/90">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-8 py-2">
@@ -23,7 +30,7 @@ export default function QuizHeader({ title, subtitle, index, count, onBack }) {
           <p className="rounded-full bg-primary-container px-4 py-1 font-mono font-semibold text-on-primary-container">
             {index + 1}/{count}
           </p>
-          <ActionButton onClick={onBack}>Back to Quiz Zone</ActionButton>
+          <ActionButton onClick={onBack}>{backLabel}</ActionButton>
         </div>
       </div>
     </header>

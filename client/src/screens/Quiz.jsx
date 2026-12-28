@@ -1,17 +1,30 @@
 import { useState } from "react";
+import bookQuizImage from "../assets/book_quiz_card_img.png";
 import olympicsImage from "../assets/olympics.png";
 import spellBeeImage from "../assets/spellbee.png";
 import chintuWaving from "../assets/winter-chintu.webp";
 import ActionButton from "../components/ActionButton.jsx";
 import ModeCard from "../components/ModeCard.jsx";
 import { formatGrade } from "../state/grade.js";
+import BookQuiz from "./BookQuiz.jsx";
 import Olympiad from "./Olympiad.jsx";
 import SpellBee from "./SpellBee.jsx";
 
 export default function Quiz({ grade, language, onHome }) {
-  // "choose" | "olympiad" | "spelling"
+  // "choose" | "olympiad" | "spelling" | "book"
   const [mode, setMode] = useState("choose");
   const [roundNumber, setRoundNumber] = useState(1);
+
+  if (mode === "book") {
+    return (
+      <BookQuiz
+        grade={grade}
+        language={language}
+        onBack={() => setMode("choose")}
+        onHome={onHome}
+      />
+    );
+  }
 
   if (mode !== "choose") {
     const Game = mode === "olympiad" ? Olympiad : SpellBee;
@@ -35,7 +48,7 @@ export default function Quiz({ grade, language, onHome }) {
           <div>
             <h1 className="text-xl font-semibold">Quiz Zone</h1>
             <p className="text-xs font-semibold text-on-surface-variant">
-              Solo Practice · No Timer, No Leaderboard
+              No Timer, No Leaderboard
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4">
@@ -64,7 +77,7 @@ export default function Quiz({ grade, language, onHome }) {
           </div>
         </section>
 
-        <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:flex-1">
+        <section className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:flex-1 lg:grid-cols-3">
           <ModeCard
             title="Spell Bee"
             badge="10 words"
@@ -84,6 +97,16 @@ export default function Quiz({ grade, language, onHome }) {
             image={olympicsImage}
             imageAlt="Olympiad practice book and quiz symbols"
             onClick={() => setMode("olympiad")}
+          />
+          <ModeCard
+            title="Book Page Quiz"
+            badge="Your own book"
+            text="Show Chintu a book page. Get a short summary and a quiz."
+            hint="Ask a teacher or parent to help."
+            action="Choose a page"
+            image={bookQuizImage}
+            imageAlt="A bear in a woolly cap reading a book, with question marks around him"
+            onClick={() => setMode("book")}
           />
         </section>
       </main>

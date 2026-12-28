@@ -5,6 +5,7 @@ import hi from "./hi.json";
 import kn from "./kn.json";
 import ml from "./ml.json";
 import mr from "./mr.json";
+import od from "./od.json";
 import pa from "./pa.json";
 import ta from "./ta.json";
 import te from "./te.json";
@@ -17,6 +18,7 @@ export const LANGUAGES = [
   { code: "kn-IN", label: "ಕನ್ನಡ" },
   { code: "ml-IN", label: "മലയാളം" },
   { code: "mr-IN", label: "मराठी" },
+  { code: "od-IN", label: "ଓଡ଼ିଆ" },
   { code: "pa-IN", label: "ਪੰਜਾਬੀ" },
   { code: "ta-IN", label: "தமிழ்" },
   { code: "te-IN", label: "తెలుగు" },
@@ -30,6 +32,7 @@ const LINES = {
   "kn-IN": kn,
   "ml-IN": ml,
   "mr-IN": mr,
+  "od-IN": od,
   "pa-IN": pa,
   "ta-IN": ta,
   "te-IN": te,

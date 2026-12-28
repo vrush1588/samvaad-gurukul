@@ -5,10 +5,11 @@
 Samvaad Gurukul is a voice-first learning app for children from LKG through Grade 5. Its
 main activity, Story Circle, lets a small group build a story out loud with
 Chintu, a friendly bear who listens, asks each child what happens next, and
-connects their ideas. It works in English and nine Indian languages.
+connects their ideas. It works in English and ten Indian languages.
 
-It uses three Sarvam AI models: **Saaras** to understand children's speech,
-**Sarvam-105B** to create the story, and **Bulbul** to give Chintu his voice.
+It uses four Sarvam AI models: **Saaras** to understand children's speech,
+**Sarvam-105B** to create the story, **Bulbul** to give Chintu his voice, and
+**Sarvam Vision** to read a book page for a quiz.
 
 Built for the Sarvam AI hackathon, track: *Learn a New Skill*.
 
@@ -36,16 +37,30 @@ they choose, with no scores and no wrong answers.
    children's own ideas.
 5. The class sees a mini storybook, and the teacher gets a short report.
 
-Shy children are never pushed. A quiet child hears "no hurry", then the turn
-moves on, and they get one more chance at the end. Anyone can pass or ask for
+Shy children are never pushed. A quiet child hears two ideas they could use, then
+the turn moves on, and they get one more chance at the end. Anyone can pass or ask for
 time to think.
 
-### Quiz Zone (one child, in English)
+### Quiz Zone (one child)
 
-- **Spell Bee:** hear a word and a sentence, then spell it.
-- **Olympiad Practice:** multiple-choice science and reasoning questions.
+- **Spell Bee:** hear a word and a sentence, then spell it. Each round picks
+  10 words at random from a larger, grade-specific word bank.
+- **Olympiad Practice:** 10 multiple-choice science and reasoning questions
+  picked at random from a larger, grade-specific question bank.
+- **Book Page Quiz:** choose a photo or a one-page PDF of a printed book page.
+  Chintu reads it, gives a short summary, and asks 3 to 5 questions about it, in
+  any of the eleven languages. A teacher or parent checks the questions first.
+
+Spell Bee and Olympiad Practice are in English.
 
 There is no timer and no leaderboard. Stars are for trying, not for being right.
+
+### Demo tab
+
+The Home screen's Demo tab has a prefilled one-round Jungle story, Spell Bee,
+and a bundled sample lesson page for Book Page Quiz. Story and book-page demos
+use the same live Sarvam APIs as the regular activities; the sample page is
+sent to Document AI just like an uploaded page.
 
 ### For the teacher
 
@@ -75,19 +90,22 @@ There is no separate home version yet, so some buttons and messages say
 |---|---|
 | A child's speech to text | **Saaras** (`saaras:v4`) |
 | Story openings, questions, ideas for a quiet child, endings, and the safety check | **Sarvam-105B** (`sarvam-105b-conversations`) |
+| Reading a book page for the Book Page Quiz | **Sarvam Vision** (Document AI, Parse) |
+| The page's summary and quiz questions | **Sarvam-105B** (`sarvam-105b-conversations`) |
 | Chintu's voice in Hindi | **Bulbul** (`bulbul:v4-flash`, children's voice `ritu_hi_kids`) |
-| Chintu's voice in the other nine languages | **Bulbul** (`bulbul:v3`, voice `ishita`) |
+| Chintu's voice in the other ten languages | **Bulbul** (`bulbul:v3`, voice `ishita`) |
 
 ```text
 Child speaks → Saaras → safety check → Sarvam-105B → Bulbul → Chintu replies
 ```
 
 **Languages:** English, Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi,
-Punjabi, Tamil, and Telugu.
+Odia, Punjabi, Tamil, and Telugu.
 
 **The code stays in charge, not the AI.** Code decides whose turn it is, which
 round it is, and whether a quiz answer is right. Every AI reply is checked for
-its shape, and asked for again if it does not fit.
+its shape, and asked for again if it does not fit. In a Book Page Quiz, a question
+is kept only if its answer is found in a sentence on the page.
 
 ## Children's safety and privacy
 
@@ -107,6 +125,9 @@ its shape, and asked for again if it does not fit.
   can delete them.
 - **What Sarvam receives:** the recorded turns, the story text, and the
   children's first names, so that Chintu can speak to each child by name.
+- **Book pages:** the page goes to Sarvam to be read. The app does not save it,
+  but Sarvam's documentation says uploaded documents are kept for 45 days by
+  default. Use printed book pages only, without names, faces, or homework.
 
 The safety check is an AI and can make mistakes. A teacher should always be
 present.
@@ -192,18 +213,11 @@ The tests do not call Sarvam, so they need no key and cost nothing.
 | `client/src/components` | Shared parts, such as the discussion circle |
 | `client/src/hooks` | Microphone, audio player, and quiz logic |
 | `client/src/state` | Plain rules: turns, seats, voice detection, and history |
-| `client/src/i18n` | Screen text in seven languages |
+| `client/src/i18n` | Screen text in eleven languages |
 | `server/main.py` | The API, and the only code that talks to Sarvam |
 | `server/prompts` | Chintu's instructions |
 
 Built with React 19, Vite, Tailwind CSS, and FastAPI.
-
-## Known limits
-
-- Tested with recorded computer voices, not yet with children in a real
-  classroom. Loud background noise can hide a very soft voice.
-- Quiz Zone and parts of the storybook and report are not yet translated.
-- It needs an internet connection.
 
 ## License
 

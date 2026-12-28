@@ -122,6 +122,9 @@ export default function StoryCircle({
   names,
   grade,
   language,
+  rounds = ROUNDS,
+  initialTopic = TOPICS[0].id,
+  autoStart = false,
   onChangeTeam,
   onHome,
 }) {
@@ -137,7 +140,7 @@ export default function StoryCircle({
   // | "turn-error" | "teacher-alert" | "quiet" | "teacher-quiet"
   // | "explaining" | "paused" | "ending" | "ending-waiting" | "finished" | "report"
   const [phase, setPhase] = useState("idle");
-  const [topic, setTopic] = useState(TOPICS[0].id);
+  const [topic, setTopic] = useState(initialTopic);
   // How this story began: { sentence, question, topic }. null before that.
   const [opening, setOpening] = useState(null);
   // Sticker ids on the scene, oldest first.
@@ -157,6 +160,7 @@ export default function StoryCircle({
   const [teacherNote, setTeacherNote] = useState("");
   const player = useAudioPlayer();
   const recorder = useRecorder();
+  const autoStartRef = useRef(false);
   // The action happening now, so a teacher button can cancel it.
   const actionRef = useRef(null);
   // Chintu's last voice clip, for Repeat: { audioBase64, phaseAfter }.
@@ -174,8 +178,8 @@ export default function StoryCircle({
   const openQuestionRef = useRef(null);
 
   // Both are null once there is nobody left to speak.
-  const currentTurn = getTurn(step, names.length, passed);
-  const nextTurn = getTurn(step + 1, names.length, passed);
+  const currentTurn = getTurn(step, names.length, passed, rounds);
+  const nextTurn = getTurn(step + 1, names.length, passed, rounds);
   const isOver = currentTurn === null && !isTeacherTurn;
   const currentName = isTeacherTurn
     ? TEACHER
@@ -206,7 +210,7 @@ export default function StoryCircle({
   const canChangeStory =
     isSetup || isWaiting || isListening || phase === "speaking";
 
-  let roundLabel = `${getLine(language, "roundLabel", {})} ${currentTurn?.round} ${getLine(language, "ofLabel", {})} ${ROUNDS}`;
+  let roundLabel = `${getLine(language, "roundLabel", {})} ${currentTurn?.round} ${getLine(language, "ofLabel", {})} ${rounds}`;
   if (currentTurn?.isExtra) {
     roundLabel += ` · ${getLine(language, "extraChance", {})}`;
   }
@@ -217,6 +221,12 @@ export default function StoryCircle({
   useEffect(() => {
     return () => actionRef.current?.abort();
   }, []);
+
+  useEffect(() => {
+    if (!autoStart || autoStartRef.current) return;
+    autoStartRef.current = true;
+    void startStory();
+  }, [autoStart]);
 
   // Every finished story goes into the history on Home, without names.
   // Finishing the same story again only updates its saved copy.
@@ -402,7 +412,7 @@ export default function StoryCircle({
       phase === "teacher-alert"
         ? removePassed(passed, currentTurn)
         : addPassed(passed, currentTurn);
-    const upcoming = getTurn(step + 1, names.length, nowPassed);
+    const upcoming = getTurn(step + 1, names.length, nowPassed, rounds);
     setPassed(nowPassed);
     setStep(step + 1);
 
@@ -546,7 +556,8 @@ export default function StoryCircle({
         grade,
         // The ending needs every idea. A question only needs the latest ones.
         history: nextTurn ? turns.slice(-HISTORY_LENGTH) : turns,
-        round: currentTurn?.round ?? ROUNDS,
+        round: currentTurn?.round ?? rounds,
+        rounds,
         nextTurn: nextTurn && {
           name: names[nextTurn.childIndex],
           round: nextTurn.round,

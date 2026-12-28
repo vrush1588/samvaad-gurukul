@@ -9,7 +9,12 @@
     {"word": "bus", "sentence": "The bus is yellow.", "tip": "It takes people to places"},
     {"word": "map", "sentence": "We look at the map.", "tip": "It helps us find places"},
     {"word": "red", "sentence": "The apple is red.", "tip": "A bright color"},
-    {"word": "hen", "sentence": "The hen has a nest.", "tip": "A bird that lays eggs"}
+    {"word": "hen", "sentence": "The hen has a nest.", "tip": "A bird that lays eggs"},
+    {"word": "pig", "sentence": "The pig is pink.", "tip": "A farm animal that says oink"},
+    {"word": "leg", "sentence": "My leg helps me run.", "tip": "A body part we walk on"},
+    {"word": "fox", "sentence": "The fox runs in the forest.", "tip": "A wild animal with a bushy tail"},
+    {"word": "top", "sentence": "The top spins on the floor.", "tip": "A toy that can spin"},
+    {"word": "bag", "sentence": "I put my book in the bag.", "tip": "We carry things in it"}
   ],
   "UKG": [
     {"word": "fish", "sentence": "The fish swims in a pond.", "tip": "It lives in water"},
@@ -21,7 +26,12 @@
     {"word": "hand", "sentence": "I wave my hand.", "tip": "We have five fingers on it"},
     {"word": "nest", "sentence": "The bird is in its nest.", "tip": "A bird's home"},
     {"word": "cake", "sentence": "We shared a cake.", "tip": "A sweet treat"},
-    {"word": "play", "sentence": "We play in the park.", "tip": "What we do for fun"}
+    {"word": "play", "sentence": "We play in the park.", "tip": "What we do for fun"},
+    {"word": "rain", "sentence": "Rain falls from the clouds.", "tip": "Water that falls from clouds"},
+    {"word": "boat", "sentence": "We ride in a boat on the lake.", "tip": "A vehicle that travels on water"},
+    {"word": "kite", "sentence": "My kite flies high in the sky.", "tip": "A toy flown in the wind"},
+    {"word": "bell", "sentence": "The bell rings at school.", "tip": "It makes a ringing sound"},
+    {"word": "sand", "sentence": "We build a castle with sand.", "tip": "Tiny grains found on a beach"}
   ],
   "1": [
     {"word": "apple", "sentence": "I ate a crisp apple.", "tip": "A fruit that can be red or green"},
@@ -33,7 +43,12 @@
     {"word": "smile", "sentence": "I smile at my friend.", "tip": "It shows a happy face"},
     {"word": "plant", "sentence": "We water the plant.", "tip": "It grows in soil"},
     {"word": "bread", "sentence": "We made a sandwich with bread.", "tip": "A food made from flour"},
-    {"word": "sleep", "sentence": "I sleep at night.", "tip": "We do this when we rest"}
+    {"word": "sleep", "sentence": "I sleep at night.", "tip": "We do this when we rest"},
+    {"word": "rabbit", "sentence": "The rabbit hops across the grass.", "tip": "A small animal with long ears"},
+    {"word": "grapes", "sentence": "We washed the grapes before eating them.", "tip": "Small round fruits that grow in bunches"},
+    {"word": "yellow", "sentence": "The yellow kite flew above the park.", "tip": "The color of a ripe lemon"},
+    {"word": "window", "sentence": "Sunlight came through the window.", "tip": "We look outside through it"},
+    {"word": "garden", "sentence": "Grandma grows flowers in the garden.", "tip": "A place where plants are grown"}
   ],
   "2": [
     {"word": "ship", "sentence": "The big ship sails on the sea.", "tip": "Starts with \"sh\""},
@@ -45,7 +60,12 @@
     {"word": "moon", "sentence": "The moon shines at night.", "tip": "Double \"o\" in the middle"},
     {"word": "book", "sentence": "I read a book before I sleep.", "tip": "Double \"o\" in the middle"},
     {"word": "star", "sentence": "I can see a bright star in the sky.", "tip": "Ends with \"ar\""},
-    {"word": "jump", "sentence": "We jump over the puddle.", "tip": "Ends with \"mp\""}
+    {"word": "jump", "sentence": "We jump over the puddle.", "tip": "Ends with \"mp\""},
+    {"word": "cloud", "sentence": "A white cloud floated across the sky.", "tip": "A fluffy shape in the sky"},
+    {"word": "lunch", "sentence": "We ate lunch together at noon.", "tip": "A meal we eat in the middle of the day"},
+    {"word": "market", "sentence": "We bought fresh fruit at the market.", "tip": "A place where people buy and sell things"},
+    {"word": "pocket", "sentence": "I keep my handkerchief in my pocket.", "tip": "A small pouch sewn into clothes"},
+    {"word": "blanket", "sentence": "The warm blanket covered the bed.", "tip": "A warm cover for a bed"}
   ],
   "3": [
     {"word": "school", "sentence": "We walk to school every morning.", "tip": "The \"ch\" sounds like \"k\""},
@@ -57,7 +77,12 @@
     {"word": "happy", "sentence": "The children are happy today.", "tip": "Double \"p\", then \"y\""},
     {"word": "white", "sentence": "The white cat is sleeping.", "tip": "Starts with \"wh\""},
     {"word": "mouth", "sentence": "Open your mouth and say aah.", "tip": "Ends with \"th\""},
-    {"word": "clock", "sentence": "The clock on the wall shows nine.", "tip": "Ends with \"ck\""}
+    {"word": "clock", "sentence": "The clock on the wall shows nine.", "tip": "Ends with \"ck\""},
+    {"word": "morning", "sentence": "Birds sang in the morning.", "tip": "The early part of the day"},
+    {"word": "careful", "sentence": "Be careful when you cross the road.", "tip": "Take care to avoid mistakes or danger"},
+    {"word": "basket", "sentence": "We filled the basket with apples.", "tip": "A container used to carry things"},
+    {"word": "enough", "sentence": "We have enough water for everyone.", "tip": "As much as we need"},
+    {"word": "someone", "sentence": "Someone left a book on the desk.", "tip": "An unknown person"}
   ],
   "4": [
     {"word": "bridge", "sentence": "We crossed the river on a bridge.", "tip": "\"dge\" makes the \"j\" sound"},
@@ -69,7 +94,12 @@
     {"word": "monsoon", "sentence": "It rains a lot in the monsoon.", "tip": "Double \"o\" near the end"},
     {"word": "butterfly", "sentence": "A yellow butterfly sat on the flower.", "tip": "Two words together: butter and fly"},
     {"word": "garden", "sentence": "We planted roses in the garden.", "tip": "Ends with \"en\""},
-    {"word": "thunder", "sentence": "We heard loud thunder in the storm.", "tip": "Ends with \"er\""}
+    {"word": "thunder", "sentence": "We heard loud thunder in the storm.", "tip": "Ends with \"er\""},
+    {"word": "scientist", "sentence": "The scientist studied the tiny seed.", "tip": "A person who studies how the world works"},
+    {"word": "exercise", "sentence": "A walk is good exercise for our bodies.", "tip": "Activity that keeps the body healthy"},
+    {"word": "popular", "sentence": "That is a popular story at our school.", "tip": "Liked by many people"},
+    {"word": "measure", "sentence": "We measure the table with a ruler.", "tip": "Find the size or amount of something"},
+    {"word": "journey", "sentence": "Our journey by train took two hours.", "tip": "A trip from one place to another"}
   ],
   "5": [
     {"word": "knowledge", "sentence": "Reading books gives us knowledge.", "tip": "Starts with a silent \"k\""},
@@ -81,6 +111,11 @@
     {"word": "mountain", "sentence": "There is snow on top of the mountain.", "tip": "Ends with \"ain\""},
     {"word": "delicious", "sentence": "The mango was sweet and delicious.", "tip": "Ends with \"cious\""},
     {"word": "library", "sentence": "I borrowed a story book from the library.", "tip": "There is an \"r\" after the \"b\""},
-    {"word": "environment", "sentence": "Trees are good for the environment.", "tip": "There is an \"n\" before \"ment\""}
+    {"word": "environment", "sentence": "Trees are good for the environment.", "tip": "There is an \"n\" before \"ment\""},
+    {"word": "opportunity", "sentence": "This is an opportunity to learn something new.", "tip": "A good chance to do something"},
+    {"word": "separate", "sentence": "Please put the clean socks in a separate pile.", "tip": "Keep one thing apart from another"},
+    {"word": "remember", "sentence": "I remember our visit to the museum.", "tip": "Keep something in your mind"},
+    {"word": "surprise", "sentence": "We planned a surprise for our friend.", "tip": "Something unexpected"},
+    {"word": "familiar", "sentence": "The song sounded familiar to me.", "tip": "Known from seeing or hearing before"}
   ]
 }

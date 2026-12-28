@@ -19,7 +19,7 @@ function SnowCap() {
   );
 }
 
-// A big picture card on Home. look: "ice" or "glow".
+// A big picture card on Home. look: "ice" or "glow". The badge is optional.
 export default function WinterCard({
   title,
   badge,
@@ -43,9 +43,11 @@ export default function WinterCard({
         <span className="text-3xl font-extrabold text-primary lg:text-2xl">
           {title}
         </span>
-        <span className="rounded-full border border-snow-line bg-white px-4 py-1 text-sm font-bold text-on-primary-container">
-          {badge}
-        </span>
+        {badge && (
+          <span className="rounded-full border border-snow-line bg-white px-4 py-1 text-sm font-bold text-on-primary-container">
+            {badge}
+          </span>
+        )}
       </span>
       <span className="flex flex-col gap-1">
         <span className="text-lg font-bold lg:text-base">{text}</span>
