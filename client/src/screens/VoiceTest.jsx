@@ -88,7 +88,7 @@ export default function VoiceTest() {
       }
 
       setReply(result.reply);
-      setAudioSrc(`data:audio/wav;base64,${result.audio_base64}`);
+      setAudioSrc(`data:audio/mpeg;base64,${result.audio_base64}`);
       setPhase("speaking");
       setStatus("Chintu is speaking...");
     } catch (error) {

@@ -2,6 +2,11 @@
 
 **Bolo, suno, seekho. Speak, listen, learn.**
 
+**Try it:** <https://samvaad-gurukul.onrender.com>
+
+The first visit can take about a minute, because the free server sleeps when it is
+not in use. There is a daily limit. If Chintu is resting, please try again later.
+
 Samvaad Gurukul is a voice-first learning app for children from LKG through Grade 5. Its
 main activity, Story Circle, lets a small group build a story out loud with
 Chintu, a friendly bear who listens, asks each child what happens next, and

@@ -1,12 +1,15 @@
 import io
 import json
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Barrier, Event
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from httpx import Response
 from pypdf import PdfWriter
@@ -220,10 +223,51 @@ class SpeakEndpointTests(TestCase):
         get_client.assert_not_called()
 
 
+def one_after_another(check: Callable, write: Callable) -> object:
+    """The same rule without threads, so the order of requests is fixed."""
+    needs_help, _ = check()
+    return None if needs_help else write()
+
+
+class SafetyCheckTests(TestCase):
+    def test_both_run_at_the_same_time(self) -> None:
+        # Each side waits for the other, so this fails if they take turns.
+        meet = Barrier(2, timeout=5)
+
+        def check() -> tuple[bool, float]:
+            meet.wait()
+            return False, 1.0
+
+        def write() -> str:
+            meet.wait()
+            return "story"
+
+        self.assertEqual(main.write_with_safety_check(check, write), "story")
+
+    def test_alert_wins_without_waiting_for_the_story(self) -> None:
+        release = Event()
+        self.addCleanup(release.set)
+        result = main.write_with_safety_check(
+            lambda: (True, 1.0), lambda: release.wait(10) and "story"
+        )
+        self.assertIsNone(result)
+        self.assertFalse(release.is_set())
+
+    def test_no_story_if_the_check_fails(self) -> None:
+        def broken() -> tuple[bool, float]:
+            raise HTTPException(status_code=502)
+
+        with self.assertRaises(HTTPException):
+            main.write_with_safety_check(broken, lambda: "story")
+
+
 @patch("main.USE_AI_STICKERS", True)
 class StoryTurnTests(TestCase):
     def setUp(self) -> None:
         self.client = TestClient(main.app)
+        patcher = patch("main.write_with_safety_check", one_after_another)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def post_turn(self, get_client: Mock, reply: str, **changes: object) -> Response:
         self.sarvam = get_client.return_value
@@ -393,16 +437,30 @@ class StoryTurnTests(TestCase):
         self.assertIsNone(response.json()["ask"])
 
     @patch("main.get_client")
-    def test_safety_check_runs_first_and_stops_the_story(
+    def test_safety_check_stops_the_story(
         self, get_client: Mock
     ) -> None:
         for last in (False, True):
             get_client.reset_mock()
-            response = self.post_turn(get_client, "TEACHER_ALERT", is_last_turn=last)
-            self.assertTrue(response.json()["teacher_alert"])
-            self.sarvam.chat.completions_v2.assert_called_once()
-            messages = self.sarvam.chat.completions_v2.call_args.kwargs["messages"]
-            self.assertIn(main.SAFETY_PROMPT, messages[0]["content"])
+            with (
+                patch("main.needs_teacher", return_value=(True, 1.0)),
+                patch("main.write_question", return_value=("A story.", "ask?", 1.0)),
+                patch("main.write_ending", return_value=("A story.", 1.0)),
+            ):
+                response = self.post_turn(get_client, "unused", is_last_turn=last)
+            body = response.json()
+            self.assertTrue(body["teacher_alert"])
+            self.assertIsNone(body["ask"])
+            self.assertEqual(body["reply"], main.TEACHER_WILL_HELP["en-IN"])
+            spoken = self.sarvam.text_to_speech.convert.call_args.kwargs["text"]
+            self.assertEqual(spoken, main.TEACHER_WILL_HELP["en-IN"])
+
+    @patch("main.get_client")
+    def test_every_turn_has_a_safety_check_of_its_own(self, get_client: Mock) -> None:
+        self.post_turn(get_client, fields())
+        first = self.sarvam.chat.completions_v2.call_args_list[0].kwargs["messages"]
+        self.assertIn(main.SAFETY_PROMPT, first[0]["content"])
+        self.assertIn("spoken words", first[1]["content"])
 
     @patch("main.get_client")
     def test_last_turn_ends_the_story_without_naming_anyone(

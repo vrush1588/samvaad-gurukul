@@ -3,7 +3,7 @@
 
 // How long a child must be quiet before their turn ends. Children stop to
 // think, so this is long. Tapping the mic ends the turn at once.
-const SILENCE_MS = 5_000;
+const SILENCE_MS = 3_000;
 // Less sound than this may only have been a noise.
 const SHORT_VOICE_MS = 600;
 // The mic may still catch the end of Chintu's own voice just after it opens.

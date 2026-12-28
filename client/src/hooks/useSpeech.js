@@ -54,7 +54,7 @@ export function useSpeech(language) {
         savedRef.current.set(text, audioBase64);
       }
       setStatus("playing");
-      await player.play(`data:audio/wav;base64,${audioBase64}`);
+      await player.play(`data:audio/mpeg;base64,${audioBase64}`);
       if (!action.signal.aborted) setStatus("idle");
     } catch (error) {
       if (action.signal.aborted) return;

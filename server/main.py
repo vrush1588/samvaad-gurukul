@@ -7,6 +7,7 @@ import os
 import random
 import re
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 from time import monotonic, perf_counter, sleep
@@ -335,7 +336,8 @@ def synthesize_speech(
             model=tts_model,
             speaker=tts_speaker,
             pace=SMALL_PACE if grade in SMALL_GRADES else NORMAL_PACE,
-            output_audio_codec="wav",
+            # Much smaller than WAV, so Chintu starts speaking sooner.
+            output_audio_codec="mp3",
         ),
     )
     if not speech.audios:
@@ -599,6 +601,25 @@ def build_story_message(story: StoryContext, transcript: str) -> str:
     )
 
 
+def write_with_safety_check(
+    check: Callable[[], tuple[bool, float]], write: Callable[[], Result]
+) -> Result | None:
+    """Runs both at the same time, so children wait less.
+
+    Returns None if the child needs a teacher. What the AI wrote is then
+    thrown away, and is never shown or spoken.
+    """
+    pool = ThreadPoolExecutor(max_workers=2)
+    try:
+        checking = pool.submit(check)
+        writing = pool.submit(write)
+        needs_help, _ = checking.result()
+        return None if needs_help else writing.result()
+    finally:
+        # An alert must not wait for the writing to finish.
+        pool.shutdown(wait=False)
+
+
 def process_turn(
     audio: bytes,
     content_type: str,
@@ -637,28 +658,30 @@ def process_turn(
             "teacher_alert": False,
         }
 
-    alert, safety_ms = (
-        needs_teacher(client, transcript, language_code) if story else (False, 0.0)
-    )
+    chat_started_at = perf_counter()
     sticker = NO_STICKER
     # The question alone, so it can go to the next child if this one passes.
     ask = None
     ideas: dict[str, Any] = NO_IDEAS
-    if alert:
-        reply, timings["chat"] = TEACHER_ALERT, 0.0
-    elif story and story.is_last_turn:
-        reply, timings["chat"] = write_ending(
-            client,
-            story.grade,
-            story.opening,
-            story.history,
-            language_code,
-            last_words=transcript,
+    if story and story.is_last_turn:
+        written = write_with_safety_check(
+            lambda: needs_teacher(client, transcript, language_code),
+            lambda: write_ending(
+                client,
+                story.grade,
+                story.opening,
+                story.history,
+                language_code,
+                last_words=transcript,
+            ),
         )
+        reply = written[0] if written else TEACHER_ALERT
     elif story:
-        reply, ask, timings["chat"] = write_question(
-            client, story, transcript, language_code
+        written = write_with_safety_check(
+            lambda: needs_teacher(client, transcript, language_code),
+            lambda: write_question(client, story, transcript, language_code),
         )
+        reply, ask, _ = written or (TEACHER_ALERT, None, 0.0)
         if reply != TEACHER_ALERT:
             choices = [id for id in STICKERS if id not in story.stickers]
             sticker = pick_sticker(client, transcript, choices, language_code)
@@ -671,11 +694,9 @@ def process_turn(
                 language_code,
             )
     else:
-        reply, timings["chat"] = ask_chat(
-            client, [CHINTU_PROMPT], transcript, language_code, 120
-        )
+        reply, _ = ask_chat(client, [CHINTU_PROMPT], transcript, language_code, 120)
 
-    timings["chat"] = round(timings["chat"] + safety_ms, 1)
+    timings["chat"] = round((perf_counter() - chat_started_at) * 1000, 1)
 
     teacher_alert = TEACHER_ALERT in reply
     if teacher_alert:

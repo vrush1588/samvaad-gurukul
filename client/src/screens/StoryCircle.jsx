@@ -278,7 +278,7 @@ export default function StoryCircle({
     lastSpokenRef.current = { audioBase64, phaseAfter };
     setPhase("speaking");
     try {
-      await player.play(`data:audio/wav;base64,${audioBase64}`);
+      await player.play(`data:audio/mpeg;base64,${audioBase64}`);
       if (signal.aborted) return;
       setPhase(phaseAfter);
     } catch (error) {
@@ -341,7 +341,7 @@ export default function StoryCircle({
       const audioBase64 = await fetchSpeech(text, language, signal, grade);
       if (signal.aborted) return;
       setPhase("speaking");
-      await player.play(`data:audio/wav;base64,${audioBase64}`);
+      await player.play(`data:audio/mpeg;base64,${audioBase64}`);
     } catch (error) {
       if (!signal.aborted) console.error("Asking again failed:", error);
     }
