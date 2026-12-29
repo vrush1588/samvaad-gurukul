@@ -72,7 +72,7 @@ Restart the server after changing main.py or a prompt.
 - [x] Try Book Page Quiz with one real page
 - [x] Try Story Circle with real children
 - [x] New README screenshots
-- [ ] Hackathon submission
+- [x] Hackathon submission
 
 Decided: AI stickers are off to save quota (USE_AI_STICKERS in server/main.py).
 There is no separate Home mode for parents yet. The README tells them how to play.
