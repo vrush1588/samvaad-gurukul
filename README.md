@@ -18,6 +18,33 @@ It uses four Sarvam AI models: **Saaras** to understand children's speech,
 **Sarvam-105B** to create the story, **Bulbul** to give Chintu his voice, and
 **Sarvam Vision** to read a book page for a quiz.
 
+```mermaid
+flowchart LR
+    kids["👧🧒 Children<br/>and a grown-up"]
+    app["📱 React app<br/>mic, turns, storybook, quiz"]
+    server["⚙️ FastAPI server<br/>API key, limits, checks"]
+
+    subgraph sarvam["Sarvam AI"]
+        saaras["👂 Saaras<br/>hears the child"]
+        llm["🧠 Sarvam-105B<br/>story, safety check, quiz"]
+        bulbul["🗣️ Bulbul<br/>Chintu's voice"]
+        vision["📖 Sarvam Vision<br/>reads a book page"]
+    end
+
+    kids <--> app <--> server
+    server <--> saaras
+    server <--> llm
+    server <--> bulbul
+    server <--> vision
+
+    classDef people fill:#ffeedc,stroke:#e89b0d,color:#452b00
+    classDef code fill:#efe6ff,stroke:#4b2e83,color:#25005a
+    classDef model fill:#dcf5e7,stroke:#1f7a4c,color:#0b3b22
+    class kids people
+    class app,server code
+    class saaras,llm,bulbul,vision model
+```
+
 Built for the Sarvam AI hackathon, track: *Learn a New Skill*.
 
 ![The home screen in Hindi, with Chintu the bear, a class picker from LKG to 5, and cards for Story Circle and Quiz Zone](docs/home.png)
