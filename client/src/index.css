@@ -242,8 +242,21 @@ body {
   animation: glow 1.6s ease-in-out infinite;
 }
 
+/* Chintu also bobs and tilts a little while he talks. */
 .speaking-glow {
   --glow: var(--color-marigold);
+  animation:
+    glow 1.6s ease-in-out infinite,
+    chintu-talk 1.2s ease-in-out infinite;
+}
+
+@keyframes chintu-talk {
+  25% {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+  75% {
+    transform: translateY(-4px) rotate(3deg);
+  }
 }
 
 .listening-glow {
@@ -253,6 +266,17 @@ body {
 @keyframes glow {
   50% {
     box-shadow: 0 0 0 16px color-mix(in srgb, var(--glow) 20%, transparent);
+  }
+}
+
+/* Sound bars beside Chintu while he speaks. */
+.wave-bar {
+  animation: wave-bar 900ms ease-in-out infinite;
+}
+
+@keyframes wave-bar {
+  50% {
+    transform: scaleY(0.35);
   }
 }
 
@@ -268,7 +292,8 @@ body {
   .winter-arrow,
   .history-drawer,
   .speaking-glow,
-  .listening-glow {
+  .listening-glow,
+  .wave-bar {
     animation: none;
   }
 }

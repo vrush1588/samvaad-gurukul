@@ -5,6 +5,9 @@ import { getLine } from "../i18n/index.js";
 import { getSeats } from "../state/seats.js";
 import ChildSeat from "./ChildSeat.jsx";
 
+// Height of each sound bar in pixels, from Chintu outwards.
+const WAVE_BARS = [28, 44, 32, 18];
+
 // What a child just said, on the same side as their seat.
 function ChildWords({ turn, colour, side, language }) {
   return (
@@ -20,6 +23,27 @@ function ChildWords({ turn, colour, side, language }) {
         &ldquo;{turn.text}&rdquo;
       </span>
     </blockquote>
+  );
+}
+
+// Sound bars on one side of Chintu while he speaks. Only a decoration.
+// They sit beside him without taking space, so nothing jumps.
+function SoundWave({ side }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute inset-y-0 flex items-center gap-1.5 ${
+        side === "left" ? "right-full mr-6 flex-row-reverse" : "left-full ml-6"
+      }`}
+    >
+      {WAVE_BARS.map((height, index) => (
+        <span
+          key={index}
+          className="wave-bar w-1.5 rounded-full bg-marigold"
+          style={{ height, animationDelay: `${index * 150}ms` }}
+        />
+      ))}
+    </span>
   );
 }
 
@@ -39,6 +63,7 @@ export default function DiscussionCircle({
 }) {
   const seats = getSeats(names.length);
   const isThinking = chintuMood === "thinking";
+  const isSpeaking = chintuMood === "speaking";
 
   return (
     <div className="relative flex flex-1 flex-col justify-center gap-6 md:min-h-[26rem]">
@@ -80,13 +105,17 @@ export default function DiscussionCircle({
             language={language}
           />
         )}
-        <img
-          src={isThinking ? chintuThinking : chintuListening}
-          alt={isThinking ? "Chintu the bear, thinking" : "Chintu the bear, listening"}
-          className={`h-32 w-32 rounded-full border-4 border-white bg-winter-panel object-contain shadow-md ${
-            chintuMood === "speaking" ? "speaking-glow" : ""
-          }`}
-        />
+        <div className="relative">
+          {isSpeaking && <SoundWave side="left" />}
+          <img
+            src={isThinking ? chintuThinking : chintuListening}
+            alt={isThinking ? "Chintu the bear, thinking" : "Chintu the bear, listening"}
+            className={`h-32 w-32 rounded-full border-4 border-white bg-winter-panel object-contain shadow-md ${
+              isSpeaking ? "speaking-glow" : ""
+            }`}
+          />
+          {isSpeaking && <SoundWave side="right" />}
+        </div>
         <p
           lang={question ? language : undefined}
           className="speech-bubble relative rounded-2xl border-2 border-snow-line bg-white px-5 py-3 text-center text-xl font-bold text-balance text-on-primary-container shadow-sm"
