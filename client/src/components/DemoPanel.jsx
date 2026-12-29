@@ -1,7 +1,22 @@
-// To add a video, add one line. The id is the number at the end of the X link.
+// To add a video, add one line. The id is the last part of the video's link.
 const VIDEOS = [
-  { id: "2136886334023405700", title: "Samvaad Gurukul demo" },
+  { site: "YouTube", id: "H_d_wjhakpc", title: "Samvaad Gurukul: full demo" },
+  { site: "X", id: "2136886334023405700", title: "Samvaad Gurukul demo" },
 ];
+
+// What is different for each site: the player, the link and the shape.
+const SITES = {
+  YouTube: {
+    player: (id) => `https://www.youtube-nocookie.com/embed/${id}`,
+    link: (id) => `https://youtu.be/${id}`,
+    shape: "aspect-video rounded-xl",
+  },
+  X: {
+    player: (id) => `https://platform.twitter.com/embed/Tweet.html?id=${id}`,
+    link: (id) => `https://x.com/Vrushali0988/status/${id}`,
+    shape: "h-[640px]",
+  },
+};
 
 export default function DemoPanel() {
   return (
@@ -9,25 +24,27 @@ export default function DemoPanel() {
       <section className="winter-card rounded-2xl border border-snow-line bg-white/90 p-6 shadow-sm">
         <h1 className="text-2xl font-extrabold text-primary">Watch the demo</h1>
         <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {VIDEOS.map(({ id, title }) => (
+          {VIDEOS.map(({ site, id, title }) => (
             <article key={id} className="w-full max-w-[550px]">
               <h2 className="font-extrabold">{title}</h2>
               <div className="mt-2">
                 <iframe
-                  title={`${title}, video on X`}
-                  src={`https://platform.twitter.com/embed/Tweet.html?id=${id}`}
-                  className="h-[640px] w-full border-0"
+                  title={`${title}, video on ${site}`}
+                  src={SITES[site].player(id)}
+                  className={`w-full border-0 ${SITES[site].shape}`}
+                  // YouTube shows an error if it cannot see which site it is on.
+                  referrerPolicy="strict-origin-when-cross-origin"
                   allowFullScreen
                   loading="lazy"
                 />
               </div>
               <a
-                href={`https://x.com/Vrushali0988/status/${id}`}
+                href={SITES[site].link(id)}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-3 inline-block font-bold text-primary underline"
               >
-                Open on X
+                Open on {site}
               </a>
             </article>
           ))}

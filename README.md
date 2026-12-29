@@ -4,6 +4,8 @@
 
 **Try it:** <https://samvaad-gurukul.onrender.com>
 
+**Watch the demo (3½ minutes):** <https://youtu.be/H_d_wjhakpc>
+
 The first visit can take about a minute, because the free server sleeps when it is
 not in use. There is a daily limit. If Chintu is resting, please try again later.
 
@@ -18,7 +20,7 @@ It uses four Sarvam AI models: **Saaras** to understand children's speech,
 
 Built for the Sarvam AI hackathon, track: *Learn a New Skill*.
 
-![The home screen in Hindi, with Chintu the bear, a grade picker, and cards for Story Circle and Quiz Zone](docs/home.png)
+![The home screen in Hindi, with Chintu the bear, a class picker from LKG to 5, and cards for Story Circle and Quiz Zone](docs/home.png)
 
 ## Why
 
@@ -31,9 +33,9 @@ named turn, with no scores and no wrong answers.
 
 ### Story Circle (2–6 children)
 
-![A Story Circle: Chintu in the middle, three children around him, and the last child's words in a speech bubble](docs/story-circle.png)
+![A Story Circle in Hindi: Chintu speaks in the middle, with sound waves beside him and four players around him](docs/story-circle.png)
 
-*Screenshot made with sample names and sample words.*
+*Screenshots are from the demo video, played with sample names.*
 
 1. The teacher enters first names, picks a topic, and presses Start.
 2. Chintu opens a new story and asks the first child what happens next.
@@ -42,6 +44,8 @@ named turn, with no scores and no wrong answers.
 4. After two rounds, Chintu gives the story a happy ending made from the
    children's own ideas.
 5. The class sees a mini storybook, and the teacher gets a short report.
+
+![The finished storybook in Hindi: Chintu's opening, eight ideas with the players' names, and Chintu's happy ending](docs/storybook.png)
 
 Shy children are never pushed. A quiet child hears two ideas they could use, then
 the turn moves on, and they get one more chance at the end. Anyone can pass or ask for
@@ -61,9 +65,21 @@ Spell Bee and Olympiad Practice are in English.
 
 There is no timer and no leaderboard. Stars are for trying, not for being right.
 
+#### Book Page Quiz with Sarvam Vision (Document AI)
+
+**1. Show Chintu a page.** Sarvam Vision reads the text from the photo or PDF.
+
+![The upload screen: a one-page PDF is chosen, the page language is English, and a note asks for printed book pages only](docs/book-page-upload.png)
+
+**2. A grown-up checks the quiz.** Sarvam-105B writes the summary and questions
+from that text. Under each question is the right answer, the other choices, and
+the sentence on the page that the answer came from.
+
+![The check screen: a short summary of the page and five questions, each with its answer, the sentence from the page, and a Remove button](docs/book-page-check.png)
+
 ### Demo and About tabs
 
-The Home screen's Demo tab has a video of the app and shows how the Sarvam
+The Home screen's Demo tab has videos of the app and shows how the Sarvam
 models work together. The About tab explains why the app was made, what each
 quiz is for, and what a gurukul is.
 
